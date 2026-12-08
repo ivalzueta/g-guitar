@@ -307,7 +307,30 @@ g.playing circle { stroke: #E3262E; stroke-width: 6; }
 /* Home: five sections in a row, then where you left off */
 .tiles.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .tiles.five .tile b { font-size: 24px; }
-.tiles.five .tile { min-height: 150px; }
+.tiles.five .tile { min-height: 96px; }
+/* Fase 1: panel de Inicio, ruta y barra del paso */
+.hpanel { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 8px; }
+@container app (max-width: 560px) { .hpanel { grid-template-columns: minmax(0, 1fr); } }
+.hpanel .box { gap: 6px; }
+.hpanel .btn { align-self: flex-start; }
+.pbar { height: 8px; background: #E6E6E6; position: relative; overflow: hidden; }
+.pbar i { position: absolute; inset: 0 auto 0 0; background: var(--red); }
+.week { display: flex; gap: 4px; }
+.week i { font-style: normal; width: 26px; height: 26px; display: grid; place-items: center; font-size: 11px; font-weight: 800; border: 2px solid #CFCFCF; color: #8A8A8A; }
+.week i.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.week i.t { border-color: var(--red); }
+.steps { display: flex; flex-direction: column; gap: 6px; }
+.step { display: flex; align-items: center; gap: 12px; text-align: left; border: 2px solid var(--ink); background: var(--paper); padding: 10px 12px; }
+.step .n { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border: 2px solid var(--ink); font-family: var(--display); font-size: 16px; }
+.step .tx { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.step .tx span { font-size: 13px; color: var(--grey); }
+.step .go { font-family: var(--display); font-size: 15px; white-space: nowrap; }
+.step.ok .n { background: var(--ink); color: var(--paper); }
+.step.ok { opacity: 0.75; }
+.step.cur { border-color: var(--red); border-width: 3px; }
+.step.cur .n { background: var(--red); border-color: var(--red); color: var(--paper); }
+.step.cur .go { color: var(--red-text); }
+.stepbar { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: var(--paper); border-top: 3px solid var(--ink); padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px 16px; font-size: 14px; }
 .cont { flex-direction: row; align-items: center; gap: 18px; padding: 14px 18px; }
 .contfig { width: 110px; flex-shrink: 0; }
 .conttxt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
@@ -622,7 +645,7 @@ function pentTricks(root, t, sc) {
 // ---------- State ----------
 const S = {route: 'home', root: 9, type: 'm7', vi: 0, sub: 'dict', finder: [-1, 3, 2, 0, 1, 0], fb: {mode: 'nat', hl: 0, msg: ''}, sc: {root: 9, id: 'mpent', pos: 1, lab: 'iv'}, th: {tab: 'circle', key: 0, minor: false, cg: {root: 0, q: 'maj', sh: 'all', sc: 'none'}}, q: null, qmode: null, lat: false, last: null, wide: false};
 S.lvl = 'basic'; S.learn = 'fret';
-try { const saved = JSON.parse(localStorage.getItem('gcs-proto') || '{}'); if (saved.lvl === 'full') S.lvl = 'full'; if (typeof saved.lat === 'boolean') S.lat = saved.lat; if (saved.last) S.last = saved.last; if (saved.place) S.place = saved.place; } catch (e) {}
+try { const saved = JSON.parse(localStorage.getItem('gcs-proto') || '{}'); if (saved.lvl === 'full') S.lvl = 'full'; if (saved.prof) S.prof = saved.prof; if (saved.wzSkip) S.wzSkip = true; if (typeof saved.lat === 'boolean') S.lat = saved.lat; if (saved.last) S.last = saved.last; if (saved.place) S.place = saved.place; } catch (e) {}
 S.pr = {tab: 'ex', lvl: 1, ex: 'cro', bpm: {}, click: true, best: {}, sc: {root: 9, id: 'mpent', pos: 1, pat: 'updown'}, scbpm: 70, base: 'blues', broot: {}, bbpm: {}, drums: true, bsc: {}, jamBar: 0, song: {style: 'pop', root: 0, bpm: 96, ch: [[0, 'maj'], [7, 'maj'], [9, 'm'], [5, 'maj']], sel: 0}};
 try { const sv = JSON.parse(localStorage.getItem('gcs-proto') || '{}'); if (sv.pr) Object.assign(S.pr, sv.pr); } catch (e) {}
 const HIST = [];
@@ -633,7 +656,7 @@ const backBtn = () => HIST.length ? '<div><button type="button" class="hbtn" dat
 // Nivel: en «basic» solo se ve lo esencial (acordes y escalas comunes, sin CAGED, tríadas ni intervalos).
 const isBasic = () => S.lvl !== 'full';
 const BASIC_TYPES = ['maj', 'm', '7', 'm7', 'maj7', 'sus2', 'sus4', 'dim'];
-function save() { try { localStorage.setItem('gcs-proto', JSON.stringify({lvl: S.lvl, lat: S.lat, last: S.last, place: S.place || null, pr: S.pr})); } catch (e) {} }
+function save() { try { localStorage.setItem('gcs-proto', JSON.stringify({lvl: S.lvl, prof: S.prof || null, wzSkip: S.wzSkip || false, lat: S.lat, last: S.last, place: S.place || null, pr: S.pr})); } catch (e) {} }
 
 const nn = (pc) => (S.lat ? LDEF : DEF)[pc];
 const nnKey = (pc, flat) => S.lat ? (flat ? LFLAT : LSHARP)[pc] : (flat ? FLAT : SHARP)[pc];
@@ -1445,7 +1468,7 @@ function placeInfo(p) {
 function vHome() {
   let h = '<header class="hdr">' + backBtn() + '<div class="top" style="align-items:center"><div class="brand"><span class="logo" aria-hidden="true">G</span><div><b>GUITAR</b></div></div><button type="button" class="hbtn" data-a="lat" aria-pressed="' + S.lat + '" title="Cambiar notación">' + (S.lat ? 'DO RE MI' : 'C D E') + '</button></div></header>';
   const b = isBasic();
-  h += '<div class="pad"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="lbl">Nivel</span><div class="segrow" role="group" aria-label="Nivel" style="min-width:240px"><button type="button" data-a="lvl" data-v="basic" aria-pressed="' + b + '">BÁSICO</button><button type="button" data-a="lvl" data-v="full" aria-pressed="' + !b + '">COMPLETO</button></div><span class="muted" style="font-size:13px">' + (b ? 'Lo esencial para empezar. Cambia a Completo cuando quieras ver todo.' : 'Todo el contenido: más acordes y escalas, tríadas, CAGED e intervalos.') + '</span></div>';
+  h += '<div class="pad">' + homePanel();
   h += '<div class="tiles five">';
   h += '<button type="button" class="tile" data-a="nav" data-v="tools"><span>Afinador y metrónomo</span><b>AFINAR</b></button>';
   h += '<button type="button" class="tile" data-a="nav" data-v="chords"><span>' + (b ? 'Los ' + BASIC_TYPES.length + ' acordes más usados, con sus digitaciones' : TYPES.length + ' tipos · digitaciones, tríadas e improvisación') + '</span><b>ACORDES</b></button>';
@@ -1458,9 +1481,8 @@ function vHome() {
     let fig = '';
     if (pi.chord) { const vv = voicings(pi.chord[0], T(pi.chord[1]))[0]; if (vv) fig = '<div class="contfig">' + chordSVG(vv, {type: T(pi.chord[1]), aria: longName(pi.chord[0], pi.chord[1])}) + '</div>'; }
     h += '<section class="box cont">' + fig + '<div class="conttxt"><span class="eyebrow red">Continuar donde lo dejaste</span><span class="lbl muted">' + pi.sec + '</span><span class="big conttitle">' + esc(pi.title) + '</span><span>' + esc(pi.sub) + '</span></div><button type="button" class="btn red" data-a="resume">CONTINUAR →</button></section>';
-  } else {
-    h += '<section class="box"><span class="lbl">Continuar</span><span class="muted">Cuando uses cualquier apartado, aquí aparecerá para volver justo donde lo dejaste.</span></section>';
   }
+  h += '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="lbl">Nivel</span><div class="segrow" role="group" aria-label="Nivel" style="min-width:240px"><button type="button" data-a="lvl" data-v="basic" aria-pressed="' + b + '">BÁSICO</button><button type="button" data-a="lvl" data-v="full" aria-pressed="' + !b + '">COMPLETO</button></div><span class="muted" style="font-size:13px">' + (b ? 'Lo esencial para empezar. Cambia a Completo cuando quieras ver todo.' : 'Todo el contenido: más acordes y escalas, tríadas, CAGED e intervalos.') + '</span></div>';
   if (APP_VER) h += '<p class="muted" style="font-size:12px;text-align:right;margin:8px 0 0">Versión ' + APP_VER + '</p>';
   return h + '</div>';
 }
@@ -1814,7 +1836,129 @@ function vQuiz() {
   return h + '</div></div></div>';
 }
 
-const VIEWS = {home: vHome, chords: vChords, fret: vFret, scales: vScales, theory: vTheory, practice: vPractice, tools: vTools};
+// ---------- Fase 1: bienvenida, «Mi ruta» y minutos de práctica ----------
+// Cada paso abre una pantalla que ya existe con la configuración adecuada.
+const goChord = (root, type, tab) => { S.root = root; S.type = type; S.vi = 0; S.ctab = tab || 'dict'; S.route = 'chords'; };
+const goScale = (root, id, pos) => { S.sc.root = root; S.sc.id = id; S.sc.pos = pos; S.sc.pick = null; S.route = 'scales'; };
+const goFret = (mode, hl) => { S.fb.mode = mode; S.fb.hl = hl; S.fb.msg = ''; S.route = 'fret'; };
+const goPr = (tab) => { S.pr.tab = tab; S.q = null; S.route = 'practice'; };
+const goEx = (id) => { S.pr.lvl = EX(id).lvl; S.pr.ex = id; goPr('ex'); };
+const goBase = (id) => { S.pr.base = id; S.pr.jamBar = 0; goPr('bases'); };
+const goSong = (root, tpl, bpm) => { S.pr.song = {style: (S.prof && S.prof.style) || 'pop', root: root, bpm: bpm, ch: SONG_TPL[tpl][1].map((c) => c.slice()), sel: 0, name: ''}; S.pr.jamBar = 0; delete S.pr.bsc.song; goPr('song'); };
+const PATHS = {
+  ini: {name: 'Empiezo de cero', steps: [
+    {t: 'Afina tu guitarra', d: 'Toca cada cuerda y gira la clavija hasta que la aguja quede en el centro.', go: () => { S.tl = {tab: 'tune'}; S.route = 'tools'; }},
+    {t: 'Las cuerdas al aire', d: 'De la 6.ª a la 1.ª: Mi, La, Re, Sol, Si, Mi. Tócalas y apréndete sus nombres.', go: () => goFret('nat', 4)},
+    {t: 'Tu primer acorde: Mi menor', d: 'Solo dos dedos. Que suenen las 6 cuerdas sin trastear.', go: () => goChord(4, 'm')},
+    {t: 'La menor', d: 'Se parece a Mi menor bajando los dedos una cuerda. No toques la 6.ª cuerda.', go: () => goChord(9, 'm')},
+    {t: 'Re mayor', d: 'Un triángulo con tres dedos. Toca solo las 4 cuerdas más finas.', go: () => goChord(2, 'maj')},
+    {t: 'Do mayor y Sol mayor', d: 'Con estos dos ya puedes tocar cientos de canciones. Cambia luego a Sol en la lista.', go: () => goChord(0, 'maj')},
+    {t: 'Calienta los dedos', d: 'Un dedo por traste: índice, medio, anular y meñique. Despacio y limpio.', go: () => goEx('cro')},
+    {t: 'Sigue el pulso', d: 'Pon el metrónomo y rasguea Mi menor hacia abajo en cada golpe.', go: () => { S.tl = {tab: 'metro'}; metS().bpm = 60; S.route = 'tools'; }},
+    {t: 'Tu primera canción', d: 'Sol – Re – Mi menor – Do con batería. Cambia de acorde al empezar cada compás.', go: () => goSong(7, 0, 76)},
+    {t: 'Juego: ¿qué acorde es?', d: 'Comprueba si reconoces los acordes que has aprendido.', go: () => goPr('games')},
+    {t: 'Pentatónica menor de La', d: 'La escala más usada para hacer solos. Empieza en la posición 1.', go: () => goScale(9, 'mpent', 1)},
+    {t: 'Improvisa sobre un blues', d: 'Pon la base y toca notas de la pentatónica de La. No hay notas «malas».', go: () => goBase('blues')}
+  ]},
+  int: {name: 'Sé algunos acordes', steps: [
+    {t: 'Calentamiento: la araña', d: 'Dedos 1-3-2-4. Sube el tempo cuando salga limpio.', go: () => goEx('ara')},
+    {t: 'Fa con cejilla', d: 'El índice pisa todas las cuerdas. Gira un poco el dedo para que no zumbe.', go: () => goChord(5, 'maj')},
+    {t: 'Si menor con cejilla', d: 'Cejilla en el traste 2 con la forma de La menor.', go: () => goChord(11, 'm')},
+    {t: 'Acordes de séptima', d: 'La7, Re7 y Mi7: el sonido del blues. Cambia la tónica en la fila de arriba.', go: () => goChord(9, '7')},
+    {t: 'Las notas del mástil', d: 'Aprende las notas de las cuerdas 6 y 5: son las que dan nombre a los acordes con cejilla.', go: () => goFret('nat', 0)},
+    {t: 'Juego: notas del mástil', d: 'Comprueba cuántas encuentras.', go: () => goPr('games')},
+    {t: 'Pentatónica en todo el mástil', d: 'Las 5 posiciones de la pentatónica menor de La, una detrás de otra.', go: () => goScale(9, 'mpent', 0)},
+    {t: 'La escala mayor', d: 'Do mayor en la posición 1. Es la base de toda la teoría.', go: () => goScale(0, 'major', 1)},
+    {t: 'Blues de 12 compases', d: 'La forma más tocada del blues. Acompaña con séptimas o improvisa.', go: () => goBase('blues')},
+    {t: 'Acordes de una tonalidad', d: 'En el círculo de quintas, elige una tonalidad y escucha sus acordes.', go: () => { S.th.tab = 'circle'; S.route = 'theory'; }},
+    {t: 'Entrena el oído', d: '¿Mayor, menor o séptima? Escucha y elige.', go: () => goPr('games')},
+    {t: 'Crea tu canción', d: 'Elige acordes, estilo y tempo, y guárdala.', go: () => goPr('lib')}
+  ]},
+  adv: {name: 'Ya toco con soltura', full: true, steps: [
+    {t: 'Arpegios ii–V–I', d: 'Rem7, Sol7 y Domaj7 arpegiados. Visualiza cada acorde mientras tocas.', go: () => goEx('arp7')},
+    {t: 'Tríadas en todo el mástil', d: 'Las tres notas del acorde en cada grupo de cuerdas y sus inversiones.', go: () => goChord(0, 'maj', 'tri')},
+    {t: 'Sistema CAGED', d: 'Las 5 formas que conectan cualquier acorde por todo el mástil.', go: () => { S.th.tab = 'caged'; S.route = 'theory'; }},
+    {t: 'Intervalos en el mástil', d: 'Encuentra 3.as, 5.as y 7.as respecto a cualquier nota.', go: () => goFret('iv', 9)},
+    {t: 'Qué escala usar en cada acorde', d: 'Elige un acorde y mira qué escala y qué truco pentatónico encajan.', go: () => goChord(9, 'm7', 'imp')},
+    {t: 'Funk dórico', d: 'Improvisa con la escala dórica sobre la base.', go: () => goBase('funk')},
+    {t: 'El modo mixolidio', d: 'La escala del rock clásico sobre acordes mayores.', go: () => goScale(4, 'mixo', 1)},
+    {t: 'Jazz ii–V–I', d: 'Toca las notas del acorde de cada compás sobre la base.', go: () => goBase('jazz')},
+    {t: 'Menor armónica', d: 'En grupos de 3 para soltar los dedos.', go: () => goEx('harm')},
+    {t: 'Acordes extendidos', d: 'maj9, m9, 13…: los colores del jazz y el soul.', go: () => goChord(0, 'maj9')}
+  ]}
+};
+const myPath = () => PATHS[(S.prof && S.prof.path) || 'ini'];
+const pathDone = () => (S.prof && S.prof.done) || [];
+const nextStep = () => { const d = pathDone(); return myPath().steps.findIndex((_x, i) => d.indexOf(i) < 0); };
+function openStep(i) {
+  const p = myPath(); const st = p.steps[i]; if (!st) return;
+  stopAll(); pushHist();
+  if (p.full) S.lvl = 'full';
+  st.go(); S.rstep = i; save(); render();
+}
+function stepBar() {
+  const st = myPath().steps[S.rstep]; if (!st) return '';
+  const done = pathDone().indexOf(S.rstep) >= 0;
+  return '<div class="stepbar"><span><b>PASO ' + (S.rstep + 1) + ' DE ' + myPath().steps.length + '</b> · ' + esc(st.t) + '</span><span style="flex:1"></span>' + (done ? '<span class="muted">✓ Hecho</span>' : '<button type="button" class="chip" data-a="stepdone" style="background:var(--red);border-color:var(--red);color:var(--paper)">✓ HECHO</button>') + '<button type="button" class="chip" data-a="path">MI RUTA</button></div>';
+}
+function vPath() {
+  const p = myPath(); const d = pathDone(); const nx = nextStep();
+  let h = hdr('Mi ruta · ' + p.name, 'MI RUTA') + '</header><div class="pad">';
+  h += '<div class="box"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><b>' + d.length + ' de ' + p.steps.length + ' pasos hechos</b><button type="button" class="linkbtn" data-a="welcome">Cambiar de ruta</button></div><div class="pbar"><i style="width:' + Math.round(100 * d.length / p.steps.length) + '%"></i></div>' + (nx < 0 ? '<span><b>¡Ruta completada!</b> Puedes repetir cualquier paso o elegir otra ruta.</span>' : '<span class="muted" style="font-size:13px">Pulsa un paso para abrirlo. Cuando lo tengas, marca «✓ Hecho» en la barra de abajo.</span>') + '</div>';
+  h += '<div class="steps">' + p.steps.map((st, i) => { const ok = d.indexOf(i) >= 0; const cur = i === nx;
+    return '<button type="button" class="step' + (ok ? ' ok' : '') + (cur ? ' cur' : '') + '" data-a="step" data-v="' + i + '"><span class="n">' + (ok ? '✓' : i + 1) + '</span><span class="tx"><b>' + esc(st.t) + '</b><span>' + esc(st.d) + '</span></span><span class="go">' + (cur ? 'EMPEZAR →' : ok ? 'REPETIR' : '') + '</span></button>'; }).join('') + '</div>';
+  return h + '</div>';
+}
+// Bienvenida: 3 preguntas la primera vez (o al cambiar de ruta)
+const WZ_Q = [
+  {k: 'path', t: '¿Cuánto tocas la guitarra?', o: [['ini', 'Empiezo de cero', 'Nunca he tocado o sé muy poco.'], ['int', 'Sé algunos acordes', 'Toco acordes abiertos y alguna canción.'], ['adv', 'Ya toco con soltura', 'Cejillas, escalas y algo de improvisación.']]},
+  {k: 'style', t: '¿Qué música te gusta más?', o: [['pop', 'Pop', 'Canciones actuales y de siempre.'], ['rock', 'Rock', 'Guitarra eléctrica y potencia.'], ['arp', 'Baladas', 'Arpegios y canciones tranquilas.'], ['funk', 'Funk', 'Ritmo y groove.']]},
+  {k: 'mins', t: '¿Cuánto tiempo quieres practicar al día?', o: [['10', '10 minutos', 'Un rato corto pero diario.'], ['20', '20 minutos', 'Lo recomendable para avanzar.'], ['30', '30 minutos o más', 'Para progresar rápido.']]}
+];
+function vWelcome() {
+  const w = S.wz || (S.wz = {i: 0}); const q = WZ_Q[w.i];
+  let h = '<header class="hdr"><div class="top" style="align-items:center"><div class="brand"><span class="logo" aria-hidden="true">G</span><div><b>GUITAR</b></div></div><span class="eyebrow">Pregunta ' + (w.i + 1) + ' de ' + WZ_Q.length + '</span></div><h1>' + q.t.toUpperCase() + '</h1></header><div class="pad">';
+  if (w.i === 0) h += '<span class="muted">Te preparamos una ruta de pasos a tu medida. Puedes cambiarla cuando quieras.</span>';
+  h += '<div class="modes">' + q.o.map((o, k) => '<button type="button" class="mode' + (k === 0 ? ' dark' : '') + '" data-a="wz" data-v="' + o[0] + '"><b>' + o[1].toUpperCase() + '</b><span>' + o[2] + '</span></button>').join('') + '</div>';
+  h += '<div style="display:flex;gap:10px;flex-wrap:wrap">' + (w.i > 0 ? '<button type="button" class="btn" data-a="wzback">← ATRÁS</button>' : '') + '<button type="button" class="btn" data-a="wzskip">' + (S.prof ? 'CANCELAR' : 'SALTAR') + '</button></div>';
+  return h + '</div>';
+}
+// Minutos de práctica: cuenta el tiempo con la app a la vista y tocada en el último minuto (o con sonido en marcha).
+const dayKey = (d) => { const x = d || new Date(); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+const STATS = (() => { try { return JSON.parse(localStorage.getItem('gcs-stats') || '{}'); } catch (e) { return {}; } })();
+STATS.days = STATS.days || {};
+let lastInput = Date.now();
+['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { lastInput = Date.now(); }, true));
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  if (Date.now() - lastInput > 60000 && !SEQ.on && !(typeof TUN !== 'undefined' && TUN.stream)) return;
+  const k = dayKey(); STATS.days[k] = (STATS.days[k] || 0) + 15;
+  const keys = Object.keys(STATS.days).sort(); while (keys.length > 120) delete STATS.days[keys.shift()];
+  try { localStorage.setItem('gcs-stats', JSON.stringify(STATS)); } catch (e) {}
+  if (S.route === 'home' && !S.q) { const el = document.getElementById('todaymin'); if (el) el.textContent = Math.floor(STATS.days[k] / 60); }
+}, 15000);
+const PRACTICED = 120; // segundos para que un día cuente en la racha
+function streak() {
+  let n = 0; const d = new Date();
+  if ((STATS.days[dayKey(d)] || 0) < PRACTICED) d.setDate(d.getDate() - 1);
+  while ((STATS.days[dayKey(d)] || 0) >= PRACTICED) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function homePanel() {
+  const p = myPath(); const nx = nextStep(); const d = pathDone(); const goal = +((S.prof && S.prof.mins) || 20);
+  const today = Math.floor((STATS.days[dayKey()] || 0) / 60); const sk = streak();
+  let h = '<div class="hpanel"><section class="box route">';
+  if (!S.prof) h += '<span class="eyebrow red">Mi ruta</span><span class="big" style="font-size:30px">¿POR DÓNDE EMPIEZO?</span><span>Responde 3 preguntas y te preparamos una ruta de pasos a tu medida.</span><button type="button" class="btn red" data-a="welcome">EMPEZAR →</button>';
+  else if (nx < 0) h += '<span class="eyebrow red">Mi ruta · ' + esc(p.name) + '</span><span class="big" style="font-size:30px">¡RUTA COMPLETADA!</span><div class="pbar"><i style="width:100%"></i></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" data-a="path">VER RUTA</button><button type="button" class="btn red" data-a="welcome">ELEGIR OTRA</button></div>';
+  else h += '<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="eyebrow red">Mi ruta · paso ' + (nx + 1) + ' de ' + p.steps.length + '</span><button type="button" class="linkbtn" data-a="path">Ver ruta</button></div><span class="big" style="font-size:28px">' + esc(p.steps[nx].t.toUpperCase()) + '</span><span class="muted" style="font-size:13px">' + esc(p.steps[nx].d) + '</span><div class="pbar"><i style="width:' + Math.round(100 * d.length / p.steps.length) + '%"></i></div><button type="button" class="btn red" data-a="step" data-v="' + nx + '">EMPEZAR →</button>';
+  h += '</section><section class="box today"><span class="eyebrow">Hoy</span><span class="big" style="font-size:40px"><span id="todaymin">' + today + '</span> <small style="font-size:20px">/ ' + goal + ' min</small></span><div class="pbar"><i style="width:' + Math.min(100, Math.round(100 * today / goal)) + '%"></i></div>';
+  const wk = []; const dd = new Date(); dd.setDate(dd.getDate() - 6);
+  for (let i = 0; i < 7; i++) { wk.push('<i class="' + ((STATS.days[dayKey(dd)] || 0) >= PRACTICED ? 'on' : '') + (i === 6 ? ' t' : '') + '" title="' + dayKey(dd) + '">' + 'DLMXJVS'[dd.getDay()] + '</i>'); dd.setDate(dd.getDate() + 1); }
+  h += '<span><b>' + (sk ? sk + (sk === 1 ? ' día seguido' : ' días seguidos') : 'Empieza hoy tu racha') + '</b></span><div class="week" aria-label="Días practicados esta semana">' + wk.join('') + '</div></section></div>';
+  return h;
+}
+
+const VIEWS = {home: vHome, chords: vChords, fret: vFret, scales: vScales, theory: vTheory, practice: vPractice, tools: vTools, path: vPath, welcome: vWelcome};
 const screen = document.getElementById('screen');
 let lastRoute = null;
 function render(keepScroll) {
@@ -1822,13 +1966,14 @@ function render(keepScroll) {
   if (!(S.route === 'tools' && (!S.tl || S.tl.tab !== 'metro')) && (TUN.stream || TUN.rep)) { stopTuner(); S.pr.micOn = false; }
   if (!TUN.stream) S.pr.micOn = false;
   lastRoute = S.route;
-  if (S.route !== 'home') { S.place = snap(); save(); }
+  if (S.route !== 'home' && S.route !== 'path' && S.route !== 'welcome') { S.place = snap(); save(); }
   const split = S.wide && (S.route === 'chords' || S.route === 'scales' || S.route === 'practice' || S.route === 'tools') && !S.q;
   const prev = split ? Array.from(screen.querySelectorAll(COLS)).map((e) => e.scrollTop) : null;
   const y = screen.scrollTop;
   renderNav();
   screen.classList.toggle('split', split);
-  screen.innerHTML = VIEWS[S.route]();
+  if (S.rstep != null && (S.route === 'home' || S.route === 'path' || S.route === 'welcome' || S.q)) S.rstep = null;
+  screen.innerHTML = VIEWS[S.route]() + (S.rstep != null ? stepBar() : '');
   screen.scrollTop = keepScroll ? y : 0;
   if (split && keepScroll && prev && prev.length === 2) { const cols = screen.querySelectorAll(COLS); cols.forEach((c, i) => { c.scrollTop = prev[i]; }); }
 }
@@ -1837,7 +1982,14 @@ function render(keepScroll) {
 function playNote(s, f) { playEvents([[0, MIDI[s] + f]], 1.8); }
 function act(a, v, el) {
   switch (a) {
-    case 'nav': { const to = v === 'theory' && S.learn === 'fret' ? 'fret' : v; if (to === S.route || (v === 'theory' && S.route === 'fret')) break; pushHist(); S.route = to; if (to === 'chords') S.sub = 'dict'; render(); break; }
+    case 'nav': { S.rstep = null; const to = v === 'theory' && S.learn === 'fret' ? 'fret' : v; if (to === S.route || (v === 'theory' && S.route === 'fret')) break; pushHist(); S.route = to; if (to === 'chords') S.sub = 'dict'; render(); break; }
+    case 'path': stopAll(); if (S.route !== 'path') pushHist(); S.rstep = null; S.route = 'path'; render(); break;
+    case 'step': openStep(+v); break;
+    case 'stepdone': { const d = pathDone().slice(); if (d.indexOf(S.rstep) < 0) d.push(S.rstep); S.prof.done = d; S.rstep = null; save(); stopAll(); pushHist(); S.route = 'path'; render(); break; }
+    case 'welcome': stopAll(); if (S.route !== 'welcome') pushHist(); S.rstep = null; S.wz = {i: 0}; S.route = 'welcome'; render(); break;
+    case 'wz': { const w = S.wz; w[WZ_Q[w.i].k] = v; w.i += 1; if (w.i >= WZ_Q.length) { const same = S.prof && S.prof.path === w.path; S.prof = {path: w.path, style: w.style, mins: +w.mins, done: same ? S.prof.done : []}; S.lvl = w.path === 'adv' ? 'full' : 'basic'; S.wz = null; save(); S.route = 'home'; HIST.length = 0; } render(); break; }
+    case 'wzback': S.wz.i = Math.max(0, S.wz.i - 1); render(); break;
+    case 'wzskip': S.wz = null; if (!S.prof) S.wzSkip = true; save(); S.route = 'home'; HIST.length = 0; render(); break;
     case 'learn': stopAll(); S.learn = v; if (v === 'fret') S.route = 'fret'; else { S.route = 'theory'; S.th.tab = v; } render(); break;
     case 'scpractice': { stopAll(); pushHist(); const st = S.sc; S.pr.sc = Object.assign({}, S.pr.sc, {root: st.root, id: st.id, pos: st.pos || 1}); S.pr.tab = 'sc'; S.q = null; S.route = 'practice'; save(); render(); break; }
     case 'lvl': S.lvl = v === 'full' ? 'full' : 'basic'; save(); render(true); break;
@@ -1992,6 +2144,7 @@ if (window.ResizeObserver) new ResizeObserver(check).observe(device); else windo
 S.wide = false;
 window.__appBack = () => { if (HIST.length) { act('back'); return true; } if (S.route !== 'home') { stopAll(); S.route = 'home'; render(); return true; } return false; };
 if (window.__APP__) { document.body.classList.add('standalone'); check(); } else setDevice(window.innerWidth >= 1100 ? 'tablet' : 'phone');
+if (!S.prof && !S.wzSkip) { S.wz = {i: 0}; S.route = 'welcome'; }
 render();
 })();
 </script>
