@@ -1,4 +1,4 @@
 {
-  "version": 13,
-  "files": ["index.html", "version.json"]
+  "version": 14,
+  "files": ["index.html", "version.json", "fonts/nunito-latin-wght-normal.woff2", "fonts/nunito-latin-ext-wght-normal.woff2"]
 }
