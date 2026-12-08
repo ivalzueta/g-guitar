@@ -1475,7 +1475,7 @@ function vHome() {
   h += '<button type="button" class="tile" data-a="nav" data-v="tools"><span>Afinador y metrónomo</span><b>AFINAR</b></button>';
   h += '<button type="button" class="tile" data-a="nav" data-v="chords"><span>' + (b ? 'Los ' + BASIC_TYPES.length + ' acordes más usados, con sus digitaciones' : TYPES.length + ' tipos · digitaciones, tríadas e improvisación') + '</span><b>ACORDES</b></button>';
   h += '<button type="button" class="tile" data-a="nav" data-v="scales"><span>' + (b ? 'Mayor, menor, pentatónicas y blues' : SCALES.length + ' escalas en 5 posiciones') + '</span><b>ESCALAS</b></button>';
-  h += '<button type="button" class="tile red" data-a="nav" data-v="practice"><span>Ejercicios, juegos, bases y tus canciones</span><b>PRACTICAR</b></button>';
+  h += '<button type="button" class="tile red" data-a="nav" data-v="practice"><span>Ejercicios, escalas, juegos, bases y componer</span><b>PRACTICAR</b></button>';
   h += '<button type="button" class="tile dark" data-a="nav" data-v="theory"><span>' + (b ? 'El mástil y el círculo de quintas' : 'Mástil, círculo de quintas y CAGED') + '</span><b>APRENDER</b></button>';
   h += '</div>';
   const pi = placeInfo(S.place);
@@ -1797,9 +1797,8 @@ function newItem(mode) {
 function startQuiz(mode) { S.q = {mode: mode, n: 0, res: [], ans: null, item: newItem(mode)}; if (mode === 'ear' || mode === 'iv') qPlay(); }
 function vPractice() {
   if (S.q) return vQuiz();
-  // «sc» (escala con metrónomo) se abre desde Escalas y «song» (editor) desde Canciones: no tienen pestaña propia.
-  if (['ex', 'games', 'sc', 'bases', 'song', 'lib'].indexOf(S.pr.tab) < 0) S.pr.tab = 'ex'; const tab = S.pr.tab; const TABS = [['ex', 'EJERCICIOS'], ['games', 'JUEGOS'], ['bases', 'BASES'], ['lib', 'CANCIONES']];
-  let h = hdr('Practicar · coge la guitarra', tab === 'sc' ? 'ESCALA CON METRÓNOMO' : 'PRACTICAR') + '<div class="tabs" role="tablist" aria-label="Apartado">' + TABS.map((x) => '<button type="button" role="tab" data-a="prtab" data-v="' + x[0] + '" aria-selected="' + (tab === x[0] || (x[0] === 'lib' && tab === 'song')) + '">' + x[1] + '</button>').join('') + '</div></header><div class="pad">';
+  if (['ex', 'games', 'sc', 'bases', 'song', 'lib'].indexOf(S.pr.tab) < 0) S.pr.tab = 'ex'; const tab = S.pr.tab; const TABS = [['ex', 'EJERCICIOS'], ['sc', 'ESCALAS'], ['games', 'JUEGOS'], ['bases', 'BASES'], ['song', 'COMPONER']];
+  let h = hdr('Practicar · coge la guitarra', tab === 'sc' ? 'ESCALA CON METRÓNOMO' : 'PRACTICAR') + '<div class="tabs" role="tablist" aria-label="Apartado">' + TABS.map((x) => '<button type="button" role="tab" data-a="prtab" data-v="' + x[0] + '" aria-selected="' + (tab === x[0] || (x[0] === 'song' && tab === 'lib')) + '">' + x[1] + '</button>').join('') + '</div></header><div class="pad">';
   if (tab === 'ex') return h + withRec(vPrEx()) + '</div>';
   if (tab === 'sc') return h + withRec(vPrSc()) + '</div>';
   if (tab === 'bases') return h + withRec(vPrBase()) + '</div>';
@@ -1953,7 +1952,7 @@ const PATHS = {
     {t: 'Blues de 12 compases', d: 'La forma más tocada del blues. Acompaña con séptimas o improvisa.', go: () => goBase('blues')},
     {t: 'Acordes de una tonalidad', d: 'En el círculo de quintas, elige una tonalidad y escucha sus acordes.', go: () => { S.th.tab = 'circle'; S.route = 'theory'; }},
     {t: 'Entrena el oído: intervalos', d: 'En Juegos, «Intervalos»: suenan dos notas y adivinas la distancia. Empieza por 3.as y 5.as.', go: () => goPr('games')},
-    {t: 'Crea tu canción', d: 'Elige acordes, estilo y tempo, y guárdala.', go: () => goPr('lib')}
+    {t: 'Crea tu canción', d: 'Elige acordes, estilo y tempo, y guárdala.', go: () => goPr('song')}
   ]},
   adv: {name: 'Ya toco con soltura', full: true, steps: [
     {t: 'Arpegios ii–V–I', d: 'Rem7, Sol7 y Domaj7 arpegiados. Visualiza cada acorde mientras tocas.', go: () => goEx('arp7')},
