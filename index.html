@@ -305,9 +305,8 @@ g.playing circle { stroke: #E3262E; stroke-width: 6; }
 
 
 /* Home: five sections in a row, then where you left off */
-.tiles.five { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tiles.five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .tiles.five .tile b { font-size: 24px; }
-.tiles.five .tile[data-v="tools"] b { font-size: 20px; }
 .tiles.five .tile { min-height: 150px; }
 .cont { flex-direction: row; align-items: center; gap: 18px; padding: 14px 18px; }
 .contfig { width: 110px; flex-shrink: 0; }
@@ -622,7 +621,8 @@ function pentTricks(root, t, sc) {
 
 // ---------- State ----------
 const S = {route: 'home', root: 9, type: 'm7', vi: 0, sub: 'dict', finder: [-1, 3, 2, 0, 1, 0], fb: {mode: 'nat', hl: 0, msg: ''}, sc: {root: 9, id: 'mpent', pos: 1, lab: 'iv'}, th: {tab: 'circle', key: 0, minor: false, cg: {root: 0, q: 'maj', sh: 'all', sc: 'none'}}, q: null, qmode: null, lat: false, last: null, wide: false};
-try { const saved = JSON.parse(localStorage.getItem('gcs-proto') || '{}'); if (typeof saved.lat === 'boolean') S.lat = saved.lat; if (saved.last) S.last = saved.last; if (saved.place) S.place = saved.place; } catch (e) {}
+S.lvl = 'basic'; S.learn = 'fret';
+try { const saved = JSON.parse(localStorage.getItem('gcs-proto') || '{}'); if (saved.lvl === 'full') S.lvl = 'full'; if (typeof saved.lat === 'boolean') S.lat = saved.lat; if (saved.last) S.last = saved.last; if (saved.place) S.place = saved.place; } catch (e) {}
 S.pr = {tab: 'ex', lvl: 1, ex: 'cro', bpm: {}, click: true, best: {}, sc: {root: 9, id: 'mpent', pos: 1, pat: 'updown'}, scbpm: 70, base: 'blues', broot: {}, bbpm: {}, drums: true, bsc: {}, jamBar: 0, song: {style: 'pop', root: 0, bpm: 96, ch: [[0, 'maj'], [7, 'maj'], [9, 'm'], [5, 'maj']], sel: 0}};
 try { const sv = JSON.parse(localStorage.getItem('gcs-proto') || '{}'); if (sv.pr) Object.assign(S.pr, sv.pr); } catch (e) {}
 const HIST = [];
@@ -630,7 +630,10 @@ const COLS = '.tlist, .chmain, .sclay > .ctrl, .scmain, .prlay > .ctrl, .prmain'
 function snap() { return JSON.parse(JSON.stringify({route: S.route, root: S.root, type: S.type, vi: S.vi, sub: S.sub, sc: S.sc, th: S.th, imp: S.imp || null, fb: S.fb, ctab: S.ctab || 'dict', tl: S.tl || null, prtab: S.pr.tab})); }
 function pushHist() { const h = snap(); const sc = document.getElementById('screen'); h.y = sc.scrollTop; h.cols = Array.from(sc.querySelectorAll(COLS)).map((e) => e.scrollTop); HIST.push(h); if (HIST.length > 40) HIST.shift(); }
 const backBtn = () => HIST.length ? '<div><button type="button" class="hbtn" data-a="back" aria-label="Volver a la pantalla anterior">← ATRÁS</button></div>' : '';
-function save() { try { localStorage.setItem('gcs-proto', JSON.stringify({lat: S.lat, last: S.last, place: S.place || null, pr: S.pr})); } catch (e) {} }
+// Nivel: en «basic» solo se ve lo esencial (acordes y escalas comunes, sin CAGED, tríadas ni intervalos).
+const isBasic = () => S.lvl !== 'full';
+const BASIC_TYPES = ['maj', 'm', '7', 'm7', 'maj7', 'sus2', 'sus4', 'dim'];
+function save() { try { localStorage.setItem('gcs-proto', JSON.stringify({lvl: S.lvl, lat: S.lat, last: S.last, place: S.place || null, pr: S.pr})); } catch (e) {} }
 
 const nn = (pc) => (S.lat ? LDEF : DEF)[pc];
 const nnKey = (pc, flat) => S.lat ? (flat ? LFLAT : LSHARP)[pc] : (flat ? FLAT : SHARP)[pc];
@@ -1070,7 +1073,7 @@ function vMetro() {
 }
 function vTools() {
   const tab = (S.tl && S.tl.tab) || 'tune';
-  let h = hdr('Herramientas', tab === 'tune' ? 'AFINADOR' : 'METRÓNOMO') + '<div class="tabs" role="tablist" aria-label="Herramienta">' + [['tune', 'AFINADOR'], ['metro', 'METRÓNOMO']].map((x) => '<button type="button" role="tab" data-a="tltab" data-v="' + x[0] + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div></header><div class="pad">';
+  let h = hdr('Afinar', tab === 'tune' ? 'AFINADOR' : 'METRÓNOMO') + '<div class="tabs" role="tablist" aria-label="Herramienta">' + [['tune', 'AFINADOR'], ['metro', 'METRÓNOMO']].map((x) => '<button type="button" role="tab" data-a="tltab" data-v="' + x[0] + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div></header><div class="pad">';
   return h + (tab === 'tune' ? vPrTune() : vMetro()) + '</div>';
 }
 
@@ -1271,7 +1274,7 @@ function vPrSc() {
   for (let k = 0; k < 12; k++) h += '<button type="button" class="chip" data-a="prsroot" data-v="' + k + '" aria-pressed="' + (k === st.root) + '">' + nn(k) + '</button>';
   h += '</div><span class="lbl">Posición</span><div class="segrow" role="group" aria-label="Posición">' + [1, 2, 3, 4, 5].map((p) => '<button type="button" data-a="prspos" data-v="' + p + '" aria-pressed="' + (st.pos === p) + '">' + p + '</button>').join('') + '</div>';
   h += '<span class="lbl">Patrón</span><div class="pats" role="group" aria-label="Patrón">' + Object.keys(PATS).map((k) => '<button type="button" data-a="prspat" data-v="' + k + '" aria-pressed="' + (st.pat === k) + '">' + PATS[k].n + '</button>').join('') + '</div>';
-  h += '<span class="lbl">Escala</span><div class="sclist" role="group" aria-label="Escala">' + ['Del póster', 'Modos', 'Menores', 'Jazz y simétricas'].map((g) => (g === 'Del póster' ? '' : '<span class="lbl muted sgl">' + g + '</span>') + SCALES.filter((x) => x.grp === g).map((x) => '<button type="button" class="tbtn" data-a="prsid" data-v="' + x.id + '" aria-pressed="' + (x.id === st.id) + '"><span>' + x.name + '</span></button>').join('')).join('') + '</div></div>';
+  h += '<span class="lbl">Escala</span><div class="sclist" role="group" aria-label="Escala">' + (isBasic() ? ['Del póster'] : ['Del póster', 'Modos', 'Menores', 'Jazz y simétricas']).map((g) => (g === 'Del póster' ? '' : '<span class="lbl muted sgl">' + g + '</span>') + SCALES.filter((x) => x.grp === g || (g === 'Del póster' && isBasic() && x.id === st.id && x.grp !== g)).map((x) => '<button type="button" class="tbtn" data-a="prsid" data-v="' + x.id + '" aria-pressed="' + (x.id === st.id) + '"><span>' + x.name + '</span></button>').join('')).join('') + '</div></div>';
   const dots = [];
   for (let s = 0; s < 6; s++) for (let f = 0; f <= (S.wide ? 15 : 12); f++) { const pc = (OPEN[s] + f) % 12; const k = sc.iv.indexOf((pc - st.root + 12) % 12); if (k < 0) continue; const inW = f >= win[0] && f <= win[1]; dots.push({s: s, f: f, k: k === 0 ? (inW ? 'R' : 'Rf') : (inW ? 'o' : 'f'), t: sc.lab[k]}); }
   const jb = BASES.find((b) => b.sc.indexOf(st.id) >= 0);
@@ -1303,13 +1306,13 @@ function vPrLib() {
   h += '<span class="lbl">Ordenar</span><div class="segrow" role="group" aria-label="Ordenar"><button type="button" data-a="libsort" data-v="date" aria-pressed="' + (sort === 'date') + '">RECIENTES</button><button type="button" data-a="libsort" data-v="name" aria-pressed="' + (sort === 'name') + '">A – Z</button></div>';
   h += '<span class="muted" style="font-size:13px">' + L.length + ' canci' + (L.length === 1 ? 'ón guardada' : 'ones guardadas') + '</span><button type="button" class="btn red" data-a="libnew">+ NUEVA CANCIÓN</button></div>';
   h += '<div class="prmain">' + (L.length ? '<div class="libgrid">' + L.map((x) => { const seq = x.ch.slice(0, 8).map((c) => chordLab(x.root, c)).join(' · ') + (x.ch.length > 8 ? ' …' : ''); const d = x.at ? new Date(x.at) : null;
-    return '<div class="libcard" data-name="' + esc(x.name.toLowerCase()).replace(/"/g, '&quot;') + '"' + (q && x.name.toLowerCase().indexOf(q) < 0 ? ' hidden' : '') + '><button type="button" class="libopen" data-a="sgload" data-v="' + x.sid + '"><b>' + esc(x.name) + '</b><span class="muted">' + STYLES[x.style].n + ' · ' + (x.meter || '4/4') + ' · ' + nn(x.root) + ' · ' + x.bpm + ' BPM · ' + x.ch.length + ' compases' + (d ? ' · ' + d.getDate() + '/' + (d.getMonth() + 1) : '') + '</span><span class="libseq">' + seq + '</span></button><div class="libbtns"><button type="button" class="chip svgo" data-a="libplay" data-v="' + x.sid + '">▶ TOCAR</button><button type="button" class="chip" data-a="sgload" data-v="' + x.sid + '">EDITAR</button><button type="button" class="chip svdel' + (P.delArm === x.sid ? ' armed' : '') + '" data-a="sgdel" data-v="' + x.sid + '">' + (P.delArm === x.sid ? '¿BORRAR?' : 'BORRAR') + '</button></div></div>'; }).join('') + '</div><span class="muted libnone" hidden>Ninguna canción coincide con la búsqueda.</span>' : '<div class="box"><h3>AÚN NO HAY CANCIONES</h3><span>Crea una en «Mi canción», ponle nombre y pulsa Guardar. Aparecerá aquí.</span></div>') + '</div></div>';
+    return '<div class="libcard" data-name="' + esc(x.name.toLowerCase()).replace(/"/g, '&quot;') + '"' + (q && x.name.toLowerCase().indexOf(q) < 0 ? ' hidden' : '') + '><button type="button" class="libopen" data-a="sgload" data-v="' + x.sid + '"><b>' + esc(x.name) + '</b><span class="muted">' + STYLES[x.style].n + ' · ' + (x.meter || '4/4') + ' · ' + nn(x.root) + ' · ' + x.bpm + ' BPM · ' + x.ch.length + ' compases' + (d ? ' · ' + d.getDate() + '/' + (d.getMonth() + 1) : '') + '</span><span class="libseq">' + seq + '</span></button><div class="libbtns"><button type="button" class="chip svgo" data-a="libplay" data-v="' + x.sid + '">▶ TOCAR</button><button type="button" class="chip" data-a="sgload" data-v="' + x.sid + '">EDITAR</button><button type="button" class="chip svdel' + (P.delArm === x.sid ? ' armed' : '') + '" data-a="sgdel" data-v="' + x.sid + '">' + (P.delArm === x.sid ? '¿BORRAR?' : 'BORRAR') + '</button></div></div>'; }).join('') + '</div><span class="muted libnone" hidden>Ninguna canción coincide con la búsqueda.</span>' : '<div class="box"><h3>AÚN NO HAY CANCIONES</h3><span>Pulsa «+ Nueva canción», elige los acordes, ponle nombre y pulsa Guardar. Aparecerá aquí.</span></div>') + '</div></div>';
   return h;
 }
 function vPrSong() {
   const P = S.pr; const sg = P.song; const b = songBase(); const st = STYLES[sg.style]; const tonic = sg.root; const sel = Math.min(sg.sel || 0, sg.ch.length - 1); const half = halves(sg.ch[sel]).length > 1 ? (sg.half || 0) : 0; const cur = halves(sg.ch[sel])[half]; const cr = (tonic + cur[0]) % 12; const bar = Math.min(P.jamBar || 0, sg.ch.length - 1);
   const saved = P.songs || [];
-  let h = '<div class="prlay"><div class="ctrl"><button type="button" class="btn dark" style="font-size:16px;white-space:nowrap" data-a="prtab" data-v="lib">MIS CANCIONES (' + saved.length + ') →</button>' + '<span class="lbl">Tonalidad</span><div class="rootgrid" role="group" aria-label="Tonalidad">' + Array.from({length: 12}, (_x, k) => '<button type="button" class="chip" data-a="sgkey" data-v="' + k + '" aria-pressed="' + (k === tonic) + '">' + nn(k) + '</button>').join('') + '</div><span class="lbl">Compás</span><div class="segrow" role="group" aria-label="Compás">' + Object.keys(METERS).map((m) => '<button type="button" data-a="sgmeter" data-v="' + m + '" aria-pressed="' + ((sg.meter || '4/4') === m) + '">' + m + '</button>').join('') + '</div><span class="lbl">Estilo</span><div class="sclist" role="group" aria-label="Estilo">' + Object.keys(STYLES).map((k) => '<button type="button" class="tbtn" data-a="sgstyle" data-v="' + k + '" aria-pressed="' + (k === sg.style) + '"><span>' + STYLES[k].n + '</span><em>' + (STYLES[k].swing ? 'swing' : SUBN[STYLES[k].sub]) + '</em></button>').join('') + '</div>';
+  let h = '<div class="prlay"><div class="ctrl"><button type="button" class="btn dark" style="font-size:16px;white-space:nowrap" data-a="prtab" data-v="lib">← MIS CANCIONES (' + saved.length + ')</button>' + '<span class="lbl">Tonalidad</span><div class="rootgrid" role="group" aria-label="Tonalidad">' + Array.from({length: 12}, (_x, k) => '<button type="button" class="chip" data-a="sgkey" data-v="' + k + '" aria-pressed="' + (k === tonic) + '">' + nn(k) + '</button>').join('') + '</div><span class="lbl">Compás</span><div class="segrow" role="group" aria-label="Compás">' + Object.keys(METERS).map((m) => '<button type="button" data-a="sgmeter" data-v="' + m + '" aria-pressed="' + ((sg.meter || '4/4') === m) + '">' + m + '</button>').join('') + '</div><span class="lbl">Estilo</span><div class="sclist" role="group" aria-label="Estilo">' + Object.keys(STYLES).map((k) => '<button type="button" class="tbtn" data-a="sgstyle" data-v="' + k + '" aria-pressed="' + (k === sg.style) + '"><span>' + STYLES[k].n + '</span><em>' + (STYLES[k].swing ? 'swing' : SUBN[STYLES[k].sub]) + '</em></button>').join('') + '</div>';
   h += '<span class="lbl">Empezar con una plantilla</span><div class="sclist" role="group" aria-label="Plantillas">' + SONG_TPL.map((x, i) => '<button type="button" class="tbtn" data-a="sgtpl" data-v="' + i + '"><span>' + x[0] + '</span></button>').join('') + '</div></div>';
   h += '<div class="prmain"><div class="box"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h3>' + (sg.name ? esc(sg.name).toUpperCase() : 'TU CANCIÓN') + ' EN ' + nn(tonic) + '</h3><span class="muted" style="font-size:13px">' + st.n + ' · ' + (sg.meter || '4/4') + ' · ' + sg.ch.length + ' compás' + (sg.ch.length === 1 ? '' : 'es') + ' · se repite en bucle</span></div>';
   const sv = songSaved(); const dirty = sv && songKey(sv) !== songKey(sg);
@@ -1416,9 +1419,9 @@ const ICON = {
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
 const PLAYBACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 4L4 12l13 8z"/></svg>';
 const ARP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h3V12H3zM8.5 20h3V6h-3zM14 20h3v-9h-3zM19.5 20H22V8h-2.5z"/></svg>';
-const NAV = [['home', 'Inicio'], ['chords', 'Acordes'], ['fret', 'Mástil'], ['scales', 'Escalas'], ['theory', 'Teoría'], ['practice', 'Práctica'], ['tools', 'Herramientas']];
+const NAV = [['home', 'Inicio'], ['tools', 'Afinar'], ['chords', 'Acordes'], ['scales', 'Escalas'], ['practice', 'Practicar'], ['theory', 'Aprender']];
 function renderNav() {
-  const items = NAV.map((n) => '<button type="button" data-a="nav" data-v="' + n[0] + '"' + (S.route === n[0] ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[n[0]] + '</svg>' + n[1] + '</button>').join('');
+  const items = NAV.map((n) => '<button type="button" data-a="nav" data-v="' + n[0] + '"' + (S.route === n[0] || (n[0] === 'theory' && S.route === 'fret') ? ' aria-current="page"' : '') + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[n[0]] + '</svg>' + n[1] + '</button>').join('');
   document.getElementById('tabbar').innerHTML = items;
   document.getElementById('rail').innerHTML = '<div class="logo" aria-hidden="true">G</div>' + items + '<button type="button" class="latbtn" data-a="lat" aria-pressed="' + S.lat + '" title="Cambiar notación">' + (S.lat ? 'DO RE MI' : 'C D E') + '</button>';
 }
@@ -1431,23 +1434,24 @@ const DAY = [[9, 'm7'], [7, '7'], [0, 'maj7'], [2, 'maj'], [4, 'm'], [5, 'maj7']
 // Where the person left off: the last screen they used (any screen but Inicio), restored by CONTINUAR
 function placeInfo(p) {
   if (!p) return null;
-  if (p.route === 'chords') { const tabs = {dict: 'Diccionario', tri: 'Tríadas', imp: 'Improvisar'}; return {sec: 'ACORDES', title: cname(p.root, p.type), sub: longName(p.root, p.type) + ' · ' + tabs[p.ctab || 'dict'], chord: [p.root, p.type]}; }
+  if (p.route === 'chords') { const tabs = {dict: 'Diccionario', tri: 'Tríadas', imp: 'Improvisar'}; return {sec: 'ACORDES', title: cname(p.root, p.type), sub: longName(p.root, p.type) + ' · ' + tabs[isBasic() ? 'dict' : (p.ctab || 'dict')], chord: [p.root, p.type]}; }
   if (p.route === 'scales') { const sc = SC(p.sc.id); return {sec: 'ESCALAS', title: LDEF[p.sc.root] + ' ' + sc.name.toLowerCase(), sub: p.sc.pos ? 'Posición ' + p.sc.pos : 'Todo el mástil'}; }
-  if (p.route === 'fret') { if (p.fb.mode === 'chord') return {sec: 'MÁSTIL', title: 'Acorde ' + cname(p.fb.hl, p.fb.ct || 'maj'), sub: 'Sus notas en todo el mástil'}; const m = {nat: 'Notas naturales', all: 'Todas las notas', iv: 'Intervalos'}; return {sec: 'MÁSTIL', title: m[p.fb.mode] || 'Mástil', sub: 'Resaltando ' + LDEF[p.fb.hl]}; }
-  if (p.route === 'theory') { const tabs = {circle: 'Círculo de quintas', keys: 'Tonalidades', form: 'Fórmulas', guide: 'Escala ↔ acorde', caged: 'Sistema CAGED'}; return {sec: 'TEORÍA', title: tabs[p.th.tab] || 'Teoría', sub: p.th.tab === 'circle' ? keyInfo(p.th.key, p.th.minor).name : ''}; }
-  if (p.route === 'practice') { const t = {ex: 'Ejercicios', sc: 'Escalas', bases: 'Bases', song: 'Mi canción', lib: 'Mis canciones'}; return {sec: 'PRÁCTICA', title: t[p.prtab] || 'Ejercicios', sub: p.prtab === 'song' && S.pr.song.name ? S.pr.song.name : 'Sigue practicando'}; }
-  if (p.route === 'tools') return {sec: 'HERRAMIENTAS', title: p.tl && p.tl.tab === 'metro' ? 'Metrónomo' : 'Afinador', sub: p.tl && p.tl.tab === 'metro' ? metS().bpm + ' BPM · ' + metS().meter : 'Afina antes de tocar'};
+  if (p.route === 'fret') { if (p.fb.mode === 'chord') return {sec: 'APRENDER', title: 'Acorde ' + cname(p.fb.hl, p.fb.ct || 'maj'), sub: 'Sus notas en todo el mástil'}; const m = {nat: 'Notas naturales', all: 'Todas las notas', iv: 'Intervalos'}; return {sec: 'APRENDER', title: m[p.fb.mode] || 'Mástil', sub: 'Resaltando ' + LDEF[p.fb.hl]}; }
+  if (p.route === 'theory') { const cg = p.th.tab === 'caged' && !isBasic(); return {sec: 'APRENDER', title: cg ? 'Sistema CAGED' : 'Círculo de quintas', sub: cg ? '' : keyInfo(p.th.key, p.th.minor).name}; }
+  if (p.route === 'practice') { const t = {ex: 'Ejercicios', games: 'Juegos', sc: 'Escala con metrónomo', bases: 'Bases', song: 'Mi canción', lib: 'Mis canciones'}; return {sec: 'PRACTICAR', title: t[p.prtab] || 'Ejercicios', sub: p.prtab === 'song' && S.pr.song.name ? S.pr.song.name : 'Sigue practicando'}; }
+  if (p.route === 'tools') return {sec: 'AFINAR', title: p.tl && p.tl.tab === 'metro' ? 'Metrónomo' : 'Afinador', sub: p.tl && p.tl.tab === 'metro' ? metS().bpm + ' BPM · ' + metS().meter : 'Afina antes de tocar'};
   return null;
 }
 function vHome() {
   let h = '<header class="hdr">' + backBtn() + '<div class="top" style="align-items:center"><div class="brand"><span class="logo" aria-hidden="true">G</span><div><b>GUITAR</b></div></div><button type="button" class="hbtn" data-a="lat" aria-pressed="' + S.lat + '" title="Cambiar notación">' + (S.lat ? 'DO RE MI' : 'C D E') + '</button></div></header>';
-  h += '<div class="pad"><div class="tiles five">';
-  h += '<button type="button" class="tile" data-a="nav" data-v="chords"><span>' + TYPES.length + ' tipos · digitaciones, tríadas e improvisación</span><b>ACORDES</b></button>';
-  h += '<button type="button" class="tile" data-a="nav" data-v="fret"><span>Notas, intervalos y acordes en todo el mástil</span><b>MÁSTIL</b></button>';
-  h += '<button type="button" class="tile" data-a="nav" data-v="scales"><span>' + SCALES.length + ' escalas en 5 posiciones</span><b>ESCALAS</b></button>';
-  h += '<button type="button" class="tile dark" data-a="nav" data-v="theory"><span>Círculo, tonalidades, fórmulas, CAGED</span><b>TEORÍA</b></button>';
-  h += '<button type="button" class="tile red" data-a="nav" data-v="practice"><span>Ejercicios, escalas, bases y tus canciones</span><b>PRÁCTICA</b></button>';
-  h += '<button type="button" class="tile" data-a="nav" data-v="tools"><span>Afinador y metrónomo</span><b>HERRAMIENTAS</b></button>';
+  const b = isBasic();
+  h += '<div class="pad"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><span class="lbl">Nivel</span><div class="segrow" role="group" aria-label="Nivel" style="min-width:240px"><button type="button" data-a="lvl" data-v="basic" aria-pressed="' + b + '">BÁSICO</button><button type="button" data-a="lvl" data-v="full" aria-pressed="' + !b + '">COMPLETO</button></div><span class="muted" style="font-size:13px">' + (b ? 'Lo esencial para empezar. Cambia a Completo cuando quieras ver todo.' : 'Todo el contenido: más acordes y escalas, tríadas, CAGED e intervalos.') + '</span></div>';
+  h += '<div class="tiles five">';
+  h += '<button type="button" class="tile" data-a="nav" data-v="tools"><span>Afinador y metrónomo</span><b>AFINAR</b></button>';
+  h += '<button type="button" class="tile" data-a="nav" data-v="chords"><span>' + (b ? 'Los ' + BASIC_TYPES.length + ' acordes más usados, con sus digitaciones' : TYPES.length + ' tipos · digitaciones, tríadas e improvisación') + '</span><b>ACORDES</b></button>';
+  h += '<button type="button" class="tile" data-a="nav" data-v="scales"><span>' + (b ? 'Mayor, menor, pentatónicas y blues' : SCALES.length + ' escalas en 5 posiciones') + '</span><b>ESCALAS</b></button>';
+  h += '<button type="button" class="tile red" data-a="nav" data-v="practice"><span>Ejercicios, juegos, bases y tus canciones</span><b>PRACTICAR</b></button>';
+  h += '<button type="button" class="tile dark" data-a="nav" data-v="theory"><span>' + (b ? 'El mástil y el círculo de quintas' : 'Mástil, círculo de quintas y CAGED') + '</span><b>APRENDER</b></button>';
   h += '</div>';
   const pi = placeInfo(S.place);
   if (pi) {
@@ -1471,13 +1475,17 @@ function inKeys(root, id) {
 }
 function vChords() {
   const t = T(S.type); const vs = voicings(S.root, t); const vi = Math.min(S.vi, vs.length - 1); const v = vs[vi];
-  const tab = S.ctab || 'dict';
+  const basic = isBasic();
+  const tab = basic ? 'dict' : (S.ctab || 'dict');
+  // En Básico se listan los acordes comunes (y el elegido, si llegaste a otro desde un enlace).
+  const shown = (x) => !basic || BASIC_TYPES.indexOf(x.id) >= 0 || x.id === S.type;
   let h = hdr('Acordes · ' + t.fam, cname(S.root, S.type), '<div class="sub" style="text-align:right">' + longName(S.root, S.type) + '<br><b>' + t.lab.join(' · ') + '</b></div>');
-  h += '<div class="tabs" role="tablist" aria-label="Apartado">' + [['dict', 'DICCIONARIO'], ['tri', 'TRÍADAS'], ['imp', 'IMPROVISAR']].map((x) => '<button type="button" role="tab" data-a="ctab" data-v="' + x[0] + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div></header>';
-  h += '<div class="pad"><div class="chlay"><div class="tlist" role="group" aria-label="Tipo de acorde">';
+  if (!basic) h += '<div class="tabs" role="tablist" aria-label="Apartado">' + [['dict', 'DICCIONARIO'], ['tri', 'TRÍADAS'], ['imp', 'IMPROVISAR']].map((x) => '<button type="button" role="tab" data-a="ctab" data-v="' + x[0] + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
+  h += '</header><div class="pad"><div class="chlay"><div class="tlist" role="group" aria-label="Tipo de acorde">';
   FAMS.forEach((fam) => {
+    if (!TYPES.some((x) => x.fam === fam && shown(x))) return;
     h += '<div class="tgrp"><span class="lbl">' + fam + '</span>';
-    TYPES.filter((x) => x.fam === fam).forEach((x) => { h += '<button type="button" class="tbtn" data-a="type" data-v="' + x.id + '" aria-pressed="' + (x.id === S.type) + '"><span>' + x.name + '</span><em>' + cname(S.root, x.id) + '</em></button>'; });
+    TYPES.filter((x) => x.fam === fam && shown(x)).forEach((x) => { h += '<button type="button" class="tbtn" data-a="type" data-v="' + x.id + '" aria-pressed="' + (x.id === S.type) + '"><span>' + x.name + '</span><em>' + cname(S.root, x.id) + '</em></button>'; });
     h += '</div>';
   });
   h += '</div><div class="chmain"><div class="rootgrid" role="group" aria-label="Tónica">';
@@ -1599,11 +1607,18 @@ function vIdent() {
   return h;
 }
 // Acordes que se pueden elegir en el modo «Acorde» del mástil: los de uso común.
-const FB_CHORDS = ['maj', 'm', '7', 'm7', 'maj7', 'sus2', 'sus4', 'dim'];
+const FB_CHORDS = BASIC_TYPES;
+// Pestañas de la sección Aprender (el mástil es su propia ruta, «fret»).
+function learnTabs(active) {
+  const tabs = [['fret', 'MÁSTIL'], ['circle', 'CÍRCULO DE QUINTAS']].concat(isBasic() ? [] : [['caged', 'CAGED']]);
+  return '<div class="tabs" role="tablist" aria-label="Aprender">' + tabs.map((x) => '<button type="button" role="tab" data-a="learn" data-v="' + x[0] + '" aria-selected="' + (active === x[0]) + '">' + x[1] + '</button>').join('') + '</div>';
+}
 function vFret() {
+  S.learn = 'fret';
+  if (isBasic() && S.fb.mode === 'iv') S.fb.mode = 'nat';
   const m = S.fb.mode; const hl = S.fb.hl; const nat = [0, 2, 4, 5, 7, 9, 11];
-  let h = hdr('Afinación estándar · E A D G B E', 'MÁSTIL') + '</header><div class="pad"><div class="ctrl">';
-  h += '<div class="segrow" role="group" aria-label="Qué notas mostrar"><button type="button" data-a="fbmode" data-v="nat" aria-pressed="' + (m === 'nat') + '">NATURALES</button><button type="button" data-a="fbmode" data-v="all" aria-pressed="' + (m === 'all') + '">TODAS</button><button type="button" data-a="fbmode" data-v="iv" aria-pressed="' + (m === 'iv') + '">INTERVALOS</button><button type="button" data-a="fbmode" data-v="chord" aria-pressed="' + (m === 'chord') + '">ACORDE</button></div>';
+  let h = hdr('Aprender · afinación estándar E A D G B E', 'MÁSTIL') + learnTabs('fret') + '</header><div class="pad"><div class="ctrl">';
+  h += '<div class="segrow" role="group" aria-label="Qué notas mostrar"><button type="button" data-a="fbmode" data-v="nat" aria-pressed="' + (m === 'nat') + '">NATURALES</button><button type="button" data-a="fbmode" data-v="all" aria-pressed="' + (m === 'all') + '">TODAS</button>' + (isBasic() ? '' : '<button type="button" data-a="fbmode" data-v="iv" aria-pressed="' + (m === 'iv') + '">INTERVALOS</button>') + '<button type="button" data-a="fbmode" data-v="chord" aria-pressed="' + (m === 'chord') + '">ACORDE</button></div>';
   h += '<span class="lbl">' + (m === 'iv' ? 'Intervalos respecto a' : m === 'chord' ? 'Tónica del acorde' : 'Resaltar nota') + '</span><div class="rootgrid" role="group" aria-label="Nota">';
   for (let r = 0; r < 12; r++) h += '<button type="button" class="chip redsel" data-a="fbhl" data-v="' + r + '" aria-pressed="' + (r === hl) + '">' + nn(r) + '</button>';
   h += '</div>';
@@ -1640,7 +1655,7 @@ function vScales() {
   let h = hdr('Escalas · ' + nn(st.root) + ' (' + LDEF[st.root] + ')', sc.name.toUpperCase(), '<div class="formula">' + sc.lab.map((l, i) => '<span class="' + (i === 0 ? 'r' : '') + '">' + l + '</span>').join('') + '</div>') + '</header>';
   h += '<div class="pad"><div class="sclay"><div class="ctrl"><span class="lbl">Tónica</span><div class="rootgrid" role="group" aria-label="Tónica">';
   for (let r = 0; r < 12; r++) h += '<button type="button" class="chip" data-a="scroot" data-v="' + r + '" aria-pressed="' + (r === st.root) + '">' + nn(r) + '</button>';
-  h += '</div><span class="lbl">Escala</span><div class="sclist" role="group" aria-label="Escala">' + ['Del póster', 'Modos', 'Menores', 'Jazz y simétricas'].map((g) => (g === 'Del póster' ? '' : '<span class="lbl muted sgl">' + g + '</span>') + SCALES.filter((x) => x.grp === g).map((x) => '<button type="button" class="tbtn" data-a="scid" data-v="' + x.id + '" aria-pressed="' + (x.id === st.id) + '"><span>' + x.name + '</span><em>' + x.iv.length + ' notas</em></button>').join('')).join('') + '</div>';
+  h += '</div><span class="lbl">Escala</span><div class="sclist" role="group" aria-label="Escala">' + (isBasic() ? ['Del póster'] : ['Del póster', 'Modos', 'Menores', 'Jazz y simétricas']).map((g) => (g === 'Del póster' ? '' : '<span class="lbl muted sgl">' + g + '</span>') + SCALES.filter((x) => x.grp === g || (g === 'Del póster' && isBasic() && x.id === st.id && x.grp !== g)).map((x) => '<button type="button" class="tbtn" data-a="scid" data-v="' + x.id + '" aria-pressed="' + (x.id === st.id) + '"><span>' + x.name + '</span><em>' + x.iv.length + ' notas</em></button>').join('')).join('') + '</div>';
   h += '<span class="lbl">Posición</span><div class="segrow posrow" role="group" aria-label="Posición"><button type="button" data-a="scpos" data-v="0" aria-pressed="' + (st.pos === 0) + '">TODAS</button>' + [1, 2, 3, 4, 5].map((p) => '<button type="button" data-a="scpos" data-v="' + p + '" aria-pressed="' + (st.pos === p) + '">' + p + '</button>').join('') + '</div>';
   h += '<div class="segrow" role="group" aria-label="Etiquetas"><button type="button" data-a="sclab" data-v="iv" aria-pressed="' + (st.lab === 'iv') + '">INTERVALOS</button><button type="button" data-a="sclab" data-v="nt" aria-pressed="' + (st.lab === 'nt') + '">NOTAS</button></div></div>';
   const maxF = S.wide ? 15 : 12; const dots = [];
@@ -1651,8 +1666,9 @@ function vScales() {
   }
   h += '<div class="scmain" style="display:flex;flex-direction:column;gap:14px;min-width:0"><div class="box"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h3>' + (win ? 'POSICIÓN ' + st.pos + ' · TRASTES ' + win[0] + '–' + win[1] : 'TODO EL MÁSTIL') + '</h3><span class="muted" style="font-size:13px">Toca una nota para oírla</span></div><div class="' + (S.wide ? 'scrollx' : 'boardwrap v') + '">' + boardSVG({maxF: maxF, vert: !S.wide, dots: dots, band: win && win[1] <= maxF ? win : null, tap: 'note', aria: sc.name + ' de ' + LDEF[st.root] + ' en el mástil'}) + '</div></div>';
   h += '<div class="row2"><button type="button" class="btn red" data-a="scup">' + PLAY + 'SUBIR</button><button type="button" class="btn" data-a="scdown">' + PLAYBACK + 'BAJAR</button></div>';
+  h += '<button type="button" class="btn dark" data-a="scpractice">PRACTICAR ESTA ESCALA CON METRÓNOMO →</button>';
   h += '<div class="info" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"><div class="box"><span class="lbl">Notas</span><div class="kv">' + sc.iv.map((iv, i) => { const pc = (st.root + iv) % 12; return '<div><span><b>' + DEF[pc] + '</b> · ' + LDEF[pc] + '</span><span class="iv' + (i === 0 ? ' r' : '') + '">' + sc.lab[i] + '</span></div>'; }).join('') + '</div></div>';
-  h += '<div class="box"><span class="lbl">Cómo se forma</span><span>' + sc.how + '</span><span class="lbl" style="margin-top:6px">Suena bien sobre</span><span class="muted" style="font-size:13px">Acordes de ' + LDEF[st.root] + ' cuyas notas están todas en la escala</span><div class="chips">' + chordsInScale(sc).map((t) => { const best = (CHORD_SCALES[t.id] || [])[0] === sc.id; return '<button type="button" class="chip' + (best ? ' redsel' : '') + (st.pick === t.id ? ' picked' : '') + '" aria-pressed="' + best + '" data-a="scchord" data-v="' + t.id + '">' + cname(st.root, t.id) + '</button>'; }).join('') + '</div>' + (st.pick && T(st.pick) ? (function () { const pv = voicings(st.root, T(st.pick))[0]; return '<div class="pickbar">' + (pv ? '<div class="pickdg">' + chordSVG(pv, {lab: 'finger', aria: longName(st.root, st.pick)}) + '</div>' : '') + '<div style="display:flex;flex-direction:column;gap:6px;min-width:0"><b class="pickname">' + cname(st.root, st.pick) + '</b><span class="muted" style="font-size:13px">' + longName(st.root, st.pick) + ' · ' + T(st.pick).lab.join(' · ') + '</span><div class="pickbtns"><button type="button" class="btn dark" data-a="scchord" data-v="' + st.pick + '">' + PLAY + 'OTRA VEZ</button><button type="button" class="btn red" data-a="open" data-v="' + st.root + '|' + st.pick + '">IR AL ACORDE →</button></div></div></div>'; })() : '') + '<span class="muted" style="font-size:12px">En rojo, los acordes para los que esta escala es la primera opción. Toca uno para oírlo.</span></div></div></div></div></div>';
+  h += '<div class="box"><span class="lbl">Cómo se forma</span><span>' + sc.how + '</span><span class="lbl" style="margin-top:6px">Suena bien sobre</span><span class="muted" style="font-size:13px">Acordes de ' + LDEF[st.root] + ' cuyas notas están todas en la escala</span><div class="chips">' + chordsInScale(sc).filter((t) => !isBasic() || BASIC_TYPES.indexOf(t.id) >= 0).map((t) => { const best = (CHORD_SCALES[t.id] || [])[0] === sc.id; return '<button type="button" class="chip' + (best ? ' redsel' : '') + (st.pick === t.id ? ' picked' : '') + '" aria-pressed="' + best + '" data-a="scchord" data-v="' + t.id + '">' + cname(st.root, t.id) + '</button>'; }).join('') + '</div>' + (st.pick && T(st.pick) ? (function () { const pv = voicings(st.root, T(st.pick))[0]; return '<div class="pickbar">' + (pv ? '<div class="pickdg">' + chordSVG(pv, {lab: 'finger', aria: longName(st.root, st.pick)}) + '</div>' : '') + '<div style="display:flex;flex-direction:column;gap:6px;min-width:0"><b class="pickname">' + cname(st.root, st.pick) + '</b><span class="muted" style="font-size:13px">' + longName(st.root, st.pick) + ' · ' + T(st.pick).lab.join(' · ') + '</span><div class="pickbtns"><button type="button" class="btn dark" data-a="scchord" data-v="' + st.pick + '">' + PLAY + 'OTRA VEZ</button><button type="button" class="btn red" data-a="open" data-v="' + st.root + '|' + st.pick + '">IR AL ACORDE →</button></div></div></div>'; })() : '') + '<span class="muted" style="font-size:12px">En rojo, los acordes para los que esta escala es la primera opción. Toca uno para oírlo.</span></div></div></div></div></div>';
   return h;
 }
 const CMAJ = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'];
@@ -1730,9 +1746,9 @@ function vCaged() {
   return h;
 }
 function vTheory() {
-  if (S.th.tab === 'guide') S.th.tab = 'circle';
-  const tab = S.th.tab;
-  let h = hdr('Teoría', tab === 'circle' ? 'CÍRCULO DE QUINTAS' : tab === 'keys' ? 'TONALIDADES' : tab === 'guide' ? 'ESCALA PARA CADA ACORDE' : tab === 'caged' ? 'SISTEMA CAGED' : 'FÓRMULAS') + '<div class="tabs" role="tablist" aria-label="Sección"><button type="button" role="tab" data-a="thtab" data-v="circle" aria-selected="' + (tab === 'circle') + '">CÍRCULO</button><button type="button" role="tab" data-a="thtab" data-v="keys" aria-selected="' + (tab === 'keys') + '">TONALIDADES</button><button type="button" role="tab" data-a="thtab" data-v="form" aria-selected="' + (tab === 'form') + '">FÓRMULAS</button><button type="button" role="tab" data-a="thtab" data-v="caged" aria-selected="' + (tab === 'caged') + '">CAGED</button></div></header><div class="pad">';
+  if (S.th.tab !== 'caged' || isBasic()) S.th.tab = 'circle';
+  const tab = S.th.tab; S.learn = tab;
+  let h = hdr('Aprender', tab === 'caged' ? 'SISTEMA CAGED' : 'CÍRCULO DE QUINTAS') + learnTabs(tab) + '</header><div class="pad">';
   if (tab === 'caged') return h + vCaged() + '</div>';
   if (tab === 'circle') {
     const ki = keyInfo(S.th.key, S.th.minor);
@@ -1740,31 +1756,6 @@ function vTheory() {
     h += '<div style="display:flex;flex-direction:column;gap:14px;min-width:0"><div><span class="eyebrow muted">Tonalidad seleccionada</span><div class="big" style="font-size:56px">' + esc(ki.name.toUpperCase()) + '</div><div style="display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin-top:4px"><span><b>' + ki.acc + '</b></span><span>Relativa: <b>' + esc(ki.rel) + '</b></span></div></div>';
     h += '<span class="lbl">Acordes de la tonalidad</span><div class="diat">' + ki.chords.map((c, d) => { const v = voicings(c.r, T(c.id))[0]; return '<button type="button" class="dcard' + (d === 0 ? ' t' : '') + '" data-d="' + d + '" data-a="playchord" data-v="' + c.r + '|' + c.id + '"><span class="h"><span>' + c.rom + '</span><b>' + c.name + '</b></span>' + (v ? chordSVG(v, {lab: 'none', aria: c.name}) : '') + '</button>'; }).join('') + '</div>';
     h += '<span class="lbl">Progresiones típicas · toca para oírlas</span><div style="display:flex;flex-direction:column;gap:6px">' + PROGS[S.th.minor ? 'min' : 'maj'].map((p, i) => '<button type="button" class="prog" data-a="thprog" data-v="' + i + '" aria-pressed="' + (S.th.prog === i) + '"><span style="display:flex;align-items:center;gap:10px">' + PLAY + p.map((d) => ki.chords[d].rom).join(' – ') + '</span><span>' + p.map((d) => ki.chords[d].name).join(' · ') + '</span></button>').join('') + '</div></div></div>';
-  } else if (tab === 'keys') {
-    ['maj', 'min'].forEach((mode) => {
-      const mi = mode === 'min';
-      h += '<div class="box"><h3>ACORDES EN CADA TONALIDAD ' + (mi ? 'MENOR' : 'MAYOR') + '</h3><div class="scrollx"><table><thead><tr><th>Tonalidad</th>' + keyInfo(0, mi).chords.map((c) => '<th>' + c.rom + '</th>').join('') + '</tr></thead><tbody>';
-      for (let i = 0; i < 12; i++) { const ki = keyInfo(i, mi); h += '<tr><td>' + esc(ki.name) + '</td>' + ki.chords.map((c, d) => '<td class="' + (d === 0 ? 'k' : '') + '">' + c.name + '</td>').join('') + '</tr>'; }
-      h += '</tbody></table></div></div>';
-    });
-  } else if (tab === 'guide') {
-    const r = S.root;
-    h += '<div class="box"><span style="font-size:14px;max-width:70ch">Qué escala usar para improvisar sobre cada tipo de acorde. La primera es la más natural; las demás cambian el color.</span><div class="box penex" style="gap:6px"><span class="lbl">¿Qué es el truco pentatónico?</span><span style="font-size:14px;max-width:80ch">Usar la caja de pentatónica menor que ya sabes, pero <b>empezando en otra nota</b>. Ejemplo: sobre <b>Lam7</b> lo ideal es La dórica (7 notas). En vez de aprenderla, toca la <b>pentatónica menor de Si</b> (la misma caja, 2 trastes más arriba): sus 5 notas están en la dórica, así que no choca, y sobre Lam7 suenan como <b>9.ª, 11.ª y 13.ª</b>, las tensiones que dan el sonido «jazz».</span><span class="muted" style="font-size:13px">En la tabla: qué pentatónica tocar, cuántos trastes moverla respecto a la tónica del acorde y qué tensiones añade.</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lbl">Tónica de ejemplo</span><div class="rootgrid" style="flex:1;min-width:260px">';
-    for (let k = 0; k < 12; k++) h += '<button type="button" class="chip" data-a="guideroot" data-v="' + k + '" aria-pressed="' + (k === r) + '">' + nn(k) + '</button>';
-    h += '</div></div><div class="scrollx"><table><thead><tr><th>Acorde</th><th>1.ª opción</th><th>También</th><th>Truco pentatónico</th></tr></thead><tbody>';
-    TYPES.forEach((t) => {
-      const cs = (CHORD_SCALES[t.id] || []).map(SC); if (!cs.length) return;
-      const tr = pentTricks(r, t, cs[0]).filter((x) => !x.same && x.add.length).sort((a, b) => b.add.length - a.add.length)[0];
-      h += '<tr><td class="k"><button type="button" class="linkbtn" data-a="open" data-v="' + r + '|' + t.id + '" style="font-family:var(--display);font-weight:400;font-size:17px;text-decoration:none">' + cname(r, t.id) + '</button></td>';
-      h += '<td style="text-align:left"><button type="button" class="linkbtn" data-a="openscale" data-v="' + r + '|' + cs[0].id + '">' + cs[0].name + '</button></td>';
-      h += '<td style="text-align:left;white-space:normal;min-width:180px">' + cs.slice(1).map((sc) => '<button type="button" class="linkbtn" data-a="openscale" data-v="' + r + '|' + sc.id + '">' + sc.name + '</button>').join(', ') + '</td>';
-      h += '<td style="text-align:left">' + (tr ? '<button type="button" class="linkbtn" data-a="openscale" data-v="' + tr.p + '|mpent">Pent. menor de ' + nn(tr.p) + '</button> <span class="muted">(' + (function (d) { return d <= 6 ? d + ' traste' + (d === 1 ? '' : 's') + ' más arriba' : (12 - d) + ' traste' + (12 - d === 1 ? '' : 's') + ' más abajo'; })((tr.p - r + 12) % 12) + ') · añade ' + tr.add.join(' · ') + '</span>' : '<span class="muted">—</span>') + '</td></tr>';
-    });
-    h += '</tbody></table></div><span class="muted" style="font-size:12px">Basado en las tablas de escalas por acorde de jazz-guitar-licks.com. El truco pentatónico se calcula: solo se muestran pentatónicas cuyas cinco notas están en la primera escala.</span></div>';
-  } else {
-    h += '<div class="box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3>NOMBRE Y FÓRMULA DE CADA ACORDE</h3><span class="muted" style="font-size:13px">Elige una tónica y cambia toda la tabla</span></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lbl">Tónica de ejemplo</span><div class="rootgrid" role="group" aria-label="Tónica de ejemplo" style="flex:1;min-width:260px">' + Array.from({length: 12}, (_x, k) => '<button type="button" class="chip" data-a="guideroot" data-v="' + k + '" aria-pressed="' + (k === S.root) + '">' + nn(k) + '</button>').join('') + '</div></div><div class="scrollx"><table><thead><tr><th>Familia</th><th>Nombre</th><th>Símbolo</th><th>Fórmula</th><th>Notas</th></tr></thead><tbody>';
-    TYPES.forEach((t) => { h += '<tr><td>' + t.fam + '</td><td>' + t.name + '</td><td class="k">' + cname(S.root, t.id) + '</td><td>' + t.lab.join(' · ') + '</td><td>' + t.iv.map((iv) => nn((S.root + iv) % 12)).join(' ') + '</td></tr>'; });
-    h += '</tbody></table></div></div>';
   }
   return h + '</div>';
 }
@@ -1780,21 +1771,19 @@ function newItem(mode) {
 function startQuiz(mode) { S.q = {mode: mode, n: 0, res: [], ans: null, item: newItem(mode)}; if (mode === 'ear') strum(S.q.item.v); }
 function vPractice() {
   if (S.q) return vQuiz();
-  if (['ex', 'sc', 'bases', 'song', 'lib'].indexOf(S.pr.tab) < 0) S.pr.tab = 'ex'; const tab = S.pr.tab; const TABS = [['ex', 'EJERCICIOS'], ['sc', 'ESCALAS'], ['bases', 'BASES'], ['song', 'MI CANCIÓN'], ['lib', 'MIS CANCIONES']];
-  let h = hdr('Práctica · coge la guitarra', 'PRÁCTICA') + '<div class="tabs" role="tablist" aria-label="Apartado">' + TABS.map((x) => '<button type="button" role="tab" data-a="prtab" data-v="' + x[0] + '" aria-selected="' + (tab === x[0]) + '">' + x[1] + '</button>').join('') + '</div></header><div class="pad">';
+  // «sc» (escala con metrónomo) se abre desde Escalas y «song» (editor) desde Canciones: no tienen pestaña propia.
+  if (['ex', 'games', 'sc', 'bases', 'song', 'lib'].indexOf(S.pr.tab) < 0) S.pr.tab = 'ex'; const tab = S.pr.tab; const TABS = [['ex', 'EJERCICIOS'], ['games', 'JUEGOS'], ['bases', 'BASES'], ['lib', 'CANCIONES']];
+  let h = hdr('Practicar · coge la guitarra', tab === 'sc' ? 'ESCALA CON METRÓNOMO' : 'PRACTICAR') + '<div class="tabs" role="tablist" aria-label="Apartado">' + TABS.map((x) => '<button type="button" role="tab" data-a="prtab" data-v="' + x[0] + '" aria-selected="' + (tab === x[0] || (x[0] === 'lib' && tab === 'song')) + '">' + x[1] + '</button>').join('') + '</div></header><div class="pad">';
   if (tab === 'ex') return h + vPrEx() + '</div>';
   if (tab === 'sc') return h + vPrSc() + '</div>';
   if (tab === 'bases') return h + vPrBase() + '</div>';
   if (tab === 'song') return h + vPrSong() + '</div>';
   if (tab === 'lib') return h + vPrLib() + '</div>';
-  {
-    h += '<span class="muted">Rondas de 10 preguntas. Los acordes salen de las tónicas naturales y de los tipos más usados.</span><div class="modes">';
-    h += '<button type="button" class="mode dark" data-a="pmode" data-v="chord"><b>¿QUÉ ACORDE ES?</b><span>Ves un diagrama y eliges su nombre.</span></button>';
-    h += '<button type="button" class="mode" data-a="pmode" data-v="note"><b>NOTAS DEL MÁSTIL</b><span>Se marca una posición y dices qué nota es.</span></button>';
-    h += '<button type="button" class="mode" data-a="pmode" data-v="ear"><b>ENTRENA EL OÍDO</b><span>Escuchas un acorde: ¿mayor, menor o séptima?</span></button>';
-    h += '<div class="mode" aria-disabled="true"><b>TOCA ESTE ACORDE</b><span>Necesita el micrófono: llegará en la app Android.</span></div>';
-    return h + '</div></div>';
-  }
+  h += '<span class="muted">Rondas de 10 preguntas para afianzar lo que aprendes.</span><div class="modes">';
+  h += '<button type="button" class="mode dark" data-a="pmode" data-v="chord"><b>¿QUÉ ACORDE ES?</b><span>Ves un diagrama y eliges su nombre.</span></button>';
+  h += '<button type="button" class="mode" data-a="pmode" data-v="note"><b>NOTAS DEL MÁSTIL</b><span>Se marca una posición y dices qué nota es.</span></button>';
+  h += '<button type="button" class="mode" data-a="pmode" data-v="ear"><b>ENTRENA EL OÍDO</b><span>Escuchas un acorde: ¿mayor, menor o séptima?</span></button>';
+  return h + '</div></div>';
 }
 function vQuiz() {
   const q = S.q;
@@ -1848,7 +1837,10 @@ function render(keepScroll) {
 function playNote(s, f) { playEvents([[0, MIDI[s] + f]], 1.8); }
 function act(a, v, el) {
   switch (a) {
-    case 'nav': if (v === S.route) break; pushHist(); S.route = v; if (v === 'chords') S.sub = 'dict'; render(); break;
+    case 'nav': { const to = v === 'theory' && S.learn === 'fret' ? 'fret' : v; if (to === S.route || (v === 'theory' && S.route === 'fret')) break; pushHist(); S.route = to; if (to === 'chords') S.sub = 'dict'; render(); break; }
+    case 'learn': stopAll(); S.learn = v; if (v === 'fret') S.route = 'fret'; else { S.route = 'theory'; S.th.tab = v; } render(); break;
+    case 'scpractice': { stopAll(); pushHist(); const st = S.sc; S.pr.sc = Object.assign({}, S.pr.sc, {root: st.root, id: st.id, pos: st.pos || 1}); S.pr.tab = 'sc'; S.q = null; S.route = 'practice'; save(); render(); break; }
+    case 'lvl': S.lvl = v === 'full' ? 'full' : 'basic'; save(); render(true); break;
     case 'back': { const h = HIST.pop(); if (h) { const y = h.y, cols = h.cols; delete h.y; delete h.cols; Object.assign(S, h); if (S.prtab) S.pr.tab = S.prtab; delete S.prtab; render(); screen.scrollTop = y || 0; screen.querySelectorAll(COLS).forEach((c, i) => { c.scrollTop = (cols && cols[i]) || 0; }); } break; }
     case 'lat': S.lat = !S.lat; save(); render(true); break;
     case 'open': { pushHist(); const p = v.split('|'); S.root = +p[0]; S.type = p[1]; S.vi = 0; S.sub = 'dict'; S.route = 'chords'; S.last = [S.root, S.type]; save(); render(); const vs = voicings(S.root, T(S.type)); if (vs[0]) strum(vs[0]); break; }
