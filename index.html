@@ -1457,8 +1457,12 @@ function vHome() {
   } else {
     h += '<section class="box"><span class="lbl">Continuar</span><span class="muted">Cuando uses cualquier apartado, aquí aparecerá para volver justo donde lo dejaste.</span></section>';
   }
+  if (APP_VER) h += '<p class="muted" style="font-size:12px;text-align:right;margin:8px 0 0">Versión ' + APP_VER + '</p>';
   return h + '</div>';
 }
+// Versión del contenido (web/version.json). Se muestra en Inicio para saber qué tiene cada móvil.
+let APP_VER = null;
+fetch('version.json', {cache: 'no-store'}).then((r) => r.json()).then((j) => { APP_VER = j.version; if (S.route === 'home') render(true); }).catch(() => {});
 function inKeys(root, id) {
   const tri = ['maj', 'm', 'm', 'maj', 'maj', 'm', 'dim'], sev = ['maj7', 'm7', 'm7', 'maj7', '7', 'm7', 'm7b5'], off = [0, 2, 4, 5, 7, 9, 11], rom = ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'];
   const out = [];

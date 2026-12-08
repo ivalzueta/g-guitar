@@ -1,4 +1,4 @@
 {
-  "version": 8,
-  "files": ["index.html"]
+  "version": 9,
+  "files": ["index.html", "version.json"]
 }
