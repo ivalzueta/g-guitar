@@ -315,6 +315,8 @@ g.playing circle { stroke: #E3262E; stroke-width: 6; }
 .hpanel .btn { align-self: flex-start; }
 .pbar { height: 8px; background: #E6E6E6; position: relative; overflow: hidden; }
 .pbar i { position: absolute; inset: 0 auto 0 0; background: var(--red); }
+#chdlvl { transition: width 0.12s linear; }
+.recbox audio { width: 100%; }
 .week { display: flex; gap: 4px; }
 .week i { font-style: normal; width: 26px; height: 26px; display: grid; place-items: center; font-size: 11px; font-weight: 800; border: 2px solid #CFCFCF; color: #8A8A8A; }
 .week i.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
@@ -1788,28 +1790,32 @@ const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(
 function newItem(mode) {
   if (mode === 'chord') { const root = [0, 2, 4, 5, 7, 9, 11][rnd(7)]; const id = QPOOL[rnd(QPOOL.length)]; const vs = voicings(root, T(id)); const opts = shuffle([id].concat(shuffle(QPOOL.filter((x) => x !== id)).slice(0, 3))); return {root: root, id: id, v: vs[rnd(Math.min(2, vs.length))], opts: opts}; }
   if (mode === 'note') { const s = rnd(6), f = rnd(13); return {s: s, f: f, pc: (OPEN[s] + f) % 12}; }
+  if (mode === 'iv') { const pool = ivPool(); const iv = pool[rnd(pool.length)]; return {m: 40 + rnd(18), iv: iv, id: String(iv)}; }
+  if (mode === 'play') { const pool = playPool(); const prev = S.q && S.q.item; let c; do { c = pool[rnd(pool.length)]; } while (prev && pool.length > 1 && c[0] === prev.root && c[1] === prev.id); return {root: c[0], id: c[1], v: voicings(c[0], T(c[1]))[0]}; }
   const root = rnd(12); const id = ['maj', 'm', '7'][rnd(3)]; return {root: root, id: id, v: voicings(root, T(id))[0]};
 }
-function startQuiz(mode) { S.q = {mode: mode, n: 0, res: [], ans: null, item: newItem(mode)}; if (mode === 'ear') strum(S.q.item.v); }
+function startQuiz(mode) { S.q = {mode: mode, n: 0, res: [], ans: null, item: newItem(mode)}; if (mode === 'ear' || mode === 'iv') qPlay(); }
 function vPractice() {
   if (S.q) return vQuiz();
   // «sc» (escala con metrónomo) se abre desde Escalas y «song» (editor) desde Canciones: no tienen pestaña propia.
   if (['ex', 'games', 'sc', 'bases', 'song', 'lib'].indexOf(S.pr.tab) < 0) S.pr.tab = 'ex'; const tab = S.pr.tab; const TABS = [['ex', 'EJERCICIOS'], ['games', 'JUEGOS'], ['bases', 'BASES'], ['lib', 'CANCIONES']];
   let h = hdr('Practicar · coge la guitarra', tab === 'sc' ? 'ESCALA CON METRÓNOMO' : 'PRACTICAR') + '<div class="tabs" role="tablist" aria-label="Apartado">' + TABS.map((x) => '<button type="button" role="tab" data-a="prtab" data-v="' + x[0] + '" aria-selected="' + (tab === x[0] || (x[0] === 'lib' && tab === 'song')) + '">' + x[1] + '</button>').join('') + '</div></header><div class="pad">';
-  if (tab === 'ex') return h + vPrEx() + '</div>';
-  if (tab === 'sc') return h + vPrSc() + '</div>';
-  if (tab === 'bases') return h + vPrBase() + '</div>';
-  if (tab === 'song') return h + vPrSong() + '</div>';
+  if (tab === 'ex') return h + withRec(vPrEx()) + '</div>';
+  if (tab === 'sc') return h + withRec(vPrSc()) + '</div>';
+  if (tab === 'bases') return h + withRec(vPrBase()) + '</div>';
+  if (tab === 'song') return h + withRec(vPrSong()) + '</div>';
   if (tab === 'lib') return h + vPrLib() + '</div>';
   h += '<span class="muted">Rondas de 10 preguntas para afianzar lo que aprendes.</span><div class="modes">';
-  h += '<button type="button" class="mode dark" data-a="pmode" data-v="chord"><b>¿QUÉ ACORDE ES?</b><span>Ves un diagrama y eliges su nombre.</span></button>';
+  h += '<button type="button" class="mode" data-a="pmode" data-v="chord"><b>¿QUÉ ACORDE ES?</b><span>Ves un diagrama y eliges su nombre.</span></button>';
+  h += '<button type="button" class="mode dark" data-a="pmode" data-v="play"><b>TOCA ESTE ACORDE</b><span>Tocas con tu guitarra y la app te escucha con el micrófono.</span></button>';
   h += '<button type="button" class="mode" data-a="pmode" data-v="note"><b>NOTAS DEL MÁSTIL</b><span>Se marca una posición y dices qué nota es.</span></button>';
   h += '<button type="button" class="mode" data-a="pmode" data-v="ear"><b>ENTRENA EL OÍDO</b><span>Escuchas un acorde: ¿mayor, menor o séptima?</span></button>';
+  h += '<button type="button" class="mode" data-a="pmode" data-v="iv"><b>INTERVALOS</b><span>Suenan dos notas: ¿qué distancia hay entre ellas?</span></button>';
   return h + '</div></div>';
 }
 function vQuiz() {
   const q = S.q;
-  const titles = {chord: '¿QUÉ ACORDE ES?', note: '¿QUÉ NOTA ES?', ear: '¿QUÉ SUENA?'};
+  const titles = {chord: '¿QUÉ ACORDE ES?', note: '¿QUÉ NOTA ES?', ear: '¿QUÉ SUENA?', iv: '¿QUÉ INTERVALO ES?', play: 'TOCA ESTE ACORDE'};
   let bar = '<div class="qbar" aria-hidden="true">'; for (let i = 0; i < 10; i++) bar += '<i class="' + (i < q.res.length ? (q.res[i] ? 'ok' : 'ko') : i === q.n ? 'cur' : '') + '"></i>'; bar += '</div>';
   const okCount = q.res.filter(Boolean).length;
   let h = '<header class="hdr"><div class="qhead"><button type="button" class="hbtn" data-a="pexit">✕ SALIR</button><span class="eyebrow">' + (q.n < 10 ? 'Pregunta ' + (q.n + 1) + ' de 10' : 'Ronda terminada') + '</span><span class="score">' + okCount + ' ✓</span></div>' + bar + '<h1>' + (q.n < 10 ? titles[q.mode] : 'RESULTADO') + '</h1></header><div class="pad">';
@@ -1825,6 +1831,15 @@ function vQuiz() {
     fig = '<div class="qfig board"><div class="' + (S.wide ? 'scrollx' : 'boardwrap v') + '" style="width:100%">' + boardSVG({maxF: 12, vert: !S.wide, dots: [{s: it.s, f: it.f, k: 'q', t: q.ans === null ? '?' : nn(it.pc)}], aria: 'Nota marcada en la cuerda ' + (6 - it.s) + ', traste ' + it.f}) + '</div><span class="muted" style="font-size:13px">Cuerda ' + (6 - it.s) + ' · traste ' + it.f + '</span></div>';
     opts = '<div class="opts n12">' + DEF.map((n, pc) => { const cls = q.ans === null ? '' : pc === it.pc ? 'ok' : String(pc) === q.ans ? 'ko' : ''; return '<button type="button" class="opt ' + cls + '" data-a="pans" data-v="' + pc + '"' + (q.ans !== null ? ' disabled' : '') + '>' + nn(pc) + '</button>'; }).join('') + '</div>';
     if (q.ans !== null) fb = (String(it.pc) === q.ans ? '<b>CORRECTO.</b> ' : '<b>ERA ' + nn(it.pc) + '.</b> ') + LDEF[it.pc] + ' en la cuerda ' + (6 - it.s) + ', traste ' + it.f;
+  } else if (q.mode === 'iv') {
+    fig = '<button type="button" class="bigplay" data-a="prep">' + PLAY + 'ESCUCHAR OTRA VEZ</button>';
+    opts = '<div class="opts"' + (ivPool().length > 6 ? ' style="grid-template-columns:repeat(3,minmax(0,1fr))"' : '') + '>' + ivPool().map((iv) => { const id = String(iv); const cls = q.ans === null ? '' : id === it.id ? 'ok' : id === q.ans ? 'ko' : ''; return '<button type="button" class="opt ' + cls + '" data-a="pans" data-v="' + id + '"' + (q.ans !== null ? ' disabled' : '') + '>' + IVN[iv].toUpperCase() + '</button>'; }).join('') + '</div>';
+    if (q.ans !== null) fb = (q.ans === it.id ? '<b>CORRECTO.</b> ' : '<b>ERA UNA ' + IVN[it.iv].toUpperCase() + '.</b> ') + nn(it.m % 12) + ' → ' + nn((it.m + it.iv) % 12) + '. ' + IV_TIP[it.iv];
+  } else if (q.mode === 'play') {
+    fig = '<div class="qfig"><span class="big" style="font-size:44px">' + cname(it.root, it.id) + '</span>' + chordSVG(it.v, {lab: 'finger', aria: 'Acorde que hay que tocar: ' + cname(it.root, it.id)}) + '<span class="muted" style="font-size:13px">' + longName(it.root, it.id) + '</span></div>';
+    opts = q.ans !== null ? '' : CHD.an ? '<div class="box"><span class="lbl">Te escucho</span><span id="chdhear" style="font-size:20px;font-weight:800">Rasguea el acorde…</span><div class="pbar" style="height:14px"><i id="chdlvl" style="width:0%"></i></div><span class="muted" style="font-size:12px">Deja sonar todas las cuerdas. La barra se llena cuanto más se parece a ' + cname(it.root, it.id) + '.</span></div>' : '<div class="box"><span>Activa el micrófono, toca el acorde y la app te dice si suena bien.</span><button type="button" class="btn red" data-a="chdmic">ACTIVAR MICRÓFONO</button><span class="muted" style="font-size:12px" id="chdhear"></span></div>';
+    if (q.ans === null) opts += '<div class="row2"><button type="button" class="btn dark" data-a="prep">' + PLAY + 'CÓMO SUENA</button><button type="button" class="btn" data-a="chdskip">SALTAR</button></div>';
+    else fb = q.ans === 'ok' ? '<b>¡SUENA BIEN!</b> Eso era ' + cname(it.root, it.id) + '.' : '<b>SALTADO.</b> Escucha cómo suena ' + cname(it.root, it.id) + ' y pruébalo en la siguiente ronda.';
   } else {
     fig = '<button type="button" class="bigplay" data-a="prep">' + PLAY.replace('<svg', '<svg') + 'ESCUCHAR OTRA VEZ</button>';
     const names = {maj: 'MAYOR', m: 'MENOR', '7': 'SÉPTIMA'};
@@ -1835,6 +1850,72 @@ function vQuiz() {
   h += q.ans !== null ? '<button type="button" class="btn red" data-a="pnext">' + (q.n === 9 ? 'VER RESULTADO' : 'SIGUIENTE →') + '</button>' : (q.mode === 'chord' ? '<button type="button" class="btn dark" data-a="phint">' + PLAY + 'PISTA: ESCUCHAR</button>' : '');
   return h + '</div></div></div>';
 }
+
+// ---------- Fase 2: intervalos, «toca este acorde» y grabarte ----------
+const IVN = {1: '2.ª menor', 2: '2.ª mayor', 3: '3.ª menor', 4: '3.ª mayor', 5: '4.ª justa', 6: 'Tritono', 7: '5.ª justa', 8: '6.ª menor', 9: '6.ª mayor', 10: '7.ª menor', 11: '7.ª mayor', 12: 'Octava'};
+const IV_TIP = {1: 'Muy tensa: las dos notas casi chocan.', 2: 'Un paso de la escala, como Do → Re.', 3: 'Suena triste: es la que hace menor un acorde.', 4: 'Suena alegre: es la que hace mayor un acorde.', 5: 'Abierta, como una llamada que pide seguir.', 6: 'Inestable y misteriosa: justo media octava.', 7: 'Firme y potente: la de los power chords.', 8: 'Melancólica, algo más amplia que la 5.ª.', 9: 'Dulce y luminosa.', 10: 'El sonido del blues y de los acordes de séptima.', 11: 'Brillante y tensa, a medio paso de la octava.', 12: 'La misma nota, más aguda.'};
+const ivPool = () => isBasic() ? [3, 4, 5, 7, 12] : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const playPool = () => { const b = [[4, 'm'], [9, 'm'], [2, 'maj'], [0, 'maj'], [7, 'maj'], [4, 'maj'], [9, 'maj'], [2, 'm']]; return isBasic() ? b : b.concat([[9, '7'], [4, '7'], [2, '7'], [7, '7'], [5, 'maj'], [11, 'm'], [0, '7'], [11, '7']]); };
+function qPlay() {
+  const q = S.q; if (!q) return; const it = q.item;
+  if (q.mode === 'iv') playEvents([[0, it.m], [0.8, it.m + it.iv]], 1.7);
+  else { strum(it.v); if (q.mode === 'play') CHD.mute = Date.now() + 2600; }
+}
+// «Toca este acorde»: perfil de las 12 notas (croma) del micrófono comparado con plantillas de acordes.
+const CHD = {stream: null, an: null, raf: 0, hold: 0, mute: 0, buf: null, cand: null};
+function stopChd() { cancelAnimationFrame(CHD.raf); CHD.raf = 0; if (CHD.stream) { CHD.stream.getTracks().forEach((t) => t.stop()); CHD.stream = null; } CHD.an = null; CHD.hold = 0; }
+function chordTpl(root, id) { const t = new Array(12).fill(0); T(id).iv.forEach((i) => { const n = (root + i) % 12; t[n] += 1.9; t[(n + 7) % 12] += 0.4; t[(n + 4) % 12] += 0.2; }); return t; }
+function cosSim(a, b) { let d = 0, x = 0, y = 0; for (let i = 0; i < 12; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return x && y ? d / Math.sqrt(x * y) : 0; }
+function startChd() {
+  const say = (t) => { const e = screen.querySelector('#chdhear'); if (e) e.textContent = t; };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('Este navegador no da acceso al micrófono aquí. En la app Android funcionará.'); return; }
+  const c = ac(); if (!c) return;
+  navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}}).then((st) => {
+    if (!(S.q && S.q.mode === 'play')) { st.getTracks().forEach((t) => t.stop()); return; }
+    CHD.stream = st; const an = c.createAnalyser(); an.fftSize = 16384; an.smoothingTimeConstant = 0.5; c.createMediaStreamSource(st).connect(an); CHD.an = an; CHD.hold = 0;
+    if (!CHD.cand) { CHD.cand = []; for (let r = 0; r < 12; r++) ['maj', 'm', '7', 'm7'].forEach((id) => CHD.cand.push({r: r, id: id, t: chordTpl(r, id)})); }
+    render(true); chdLoop();
+  }).catch(() => say('No se ha podido usar el micrófono. Revisa el permiso de micrófono de la app.'));
+}
+function chdLoop() {
+  if (!CHD.an) return; CHD.raf = requestAnimationFrame(chdLoop);
+  const q = S.q; if (!q || q.mode !== 'play' || q.ans !== null || Date.now() < CHD.mute) return;
+  const an = CHD.an; const n = an.frequencyBinCount; if (!CHD.buf || CHD.buf.length !== n) CHD.buf = new Float32Array(n);
+  an.getFloatFrequencyData(CHD.buf); const hz = an.context.sampleRate / an.fftSize;
+  const ch = new Array(12).fill(0); let peak = -200;
+  for (let k = Math.ceil(75 / hz); k < Math.min(n, 1500 / hz); k++) { const db = CHD.buf[k]; if (db > peak) peak = db; if (db < -85) continue; const p = Math.pow(10, db / 10); const m = 69 + 12 * Math.log2(k * hz / 440); ch[((Math.round(m) % 12) + 12) % 12] += p; }
+  const hear = screen.querySelector('#chdhear'), lvl = screen.querySelector('#chdlvl');
+  if (peak < -58) { CHD.hold = Math.max(0, CHD.hold - 1); if (hear) hear.textContent = 'Rasguea el acorde…'; if (lvl) lvl.style.width = '0%'; return; }
+  const it = q.item; const target = cosSim(ch, chordTpl(it.root, it.id));
+  let best = null; CHD.cand.forEach((c) => { const v = cosSim(ch, c.t); if (!best || v > best.v) best = {r: c.r, id: c.id, v: v}; });
+  const ok = target > 0.72 && target >= best.v - 0.02;
+  if (hear) hear.textContent = ok ? '¡Eso es ' + cname(it.root, it.id) + '!' : 'Oigo algo parecido a ' + cname(best.r, best.id);
+  if (lvl) lvl.style.width = Math.max(0, Math.min(100, Math.round((target - 0.4) / 0.45 * 100))) + '%';
+  CHD.hold = ok ? CHD.hold + 1 : Math.max(0, CHD.hold - 2);
+  if (CHD.hold >= 12) { CHD.hold = 0; q.ans = 'ok'; q.res.push(true); render(true); const n0 = q.n; setTimeout(() => { if (S.q === q && q.n === n0 && q.ans === 'ok') act('pnext'); }, 1400); }
+}
+// Grabarte: la última toma se queda en memoria hasta cerrar la app.
+const REC = {rec: null, stream: null, chunks: [], url: null, t0: 0, tick: 0, err: ''};
+function recStart() {
+  if (!window.MediaRecorder || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { REC.err = 'Este dispositivo no permite grabar aquí.'; render(true); return; }
+  navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: true}}).then((st) => {
+    REC.stream = st; REC.chunks = []; const r = new MediaRecorder(st);
+    r.ondataavailable = (e) => { if (e.data && e.data.size) REC.chunks.push(e.data); };
+    r.onstop = () => { if (REC.url) URL.revokeObjectURL(REC.url); REC.url = REC.chunks.length ? URL.createObjectURL(new Blob(REC.chunks, {type: r.mimeType || 'audio/webm'})) : null; if (S.route === 'practice') render(true); };
+    r.start(); REC.rec = r; REC.t0 = Date.now(); REC.err = '';
+    REC.tick = setInterval(() => { const e = screen.querySelector('#rectime'); const t = Math.floor((Date.now() - REC.t0) / 1000); if (e) e.textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); if (t >= 600) { recStop(); render(true); } }, 500);
+    render(true);
+  }).catch(() => { REC.err = 'No se ha podido usar el micrófono. Revisa el permiso de micrófono de la app.'; render(true); });
+}
+function recStop() { clearInterval(REC.tick); REC.tick = 0; const r = REC.rec; REC.rec = null; if (r && r.state !== 'inactive') r.stop(); if (REC.stream) { REC.stream.getTracks().forEach((t) => t.stop()); REC.stream = null; } }
+function recBox() {
+  let h = '<div class="box recbox"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><h3>GRÁBATE</h3><span class="muted" style="font-size:13px">Tócalo, grábalo y escúchate: así se oye lo que hay que pulir.</span></div>';
+  h += REC.rec ? '<button type="button" class="btn red" data-a="recstop">■ PARAR · <span id="rectime">0:00</span></button>' : '<button type="button" class="btn dark" data-a="recgo">● ' + (REC.url ? 'GRABAR OTRA VEZ' : 'GRABAR') + '</button>';
+  if (REC.url && !REC.rec) h += '<audio controls preload="auto" src="' + REC.url + '"></audio><span class="muted" style="font-size:12px">Solo se guarda la última toma, y se borra al cerrar la app.</span>';
+  if (REC.err) h += '<span class="muted" style="font-size:13px">' + esc(REC.err) + '</span>';
+  return h + '</div>';
+}
+const withRec = (html) => html.replace(/<\/div><\/div>$/, recBox() + '</div></div>');
 
 // ---------- Fase 1: bienvenida, «Mi ruta» y minutos de práctica ----------
 // Cada paso abre una pantalla que ya existe con la configuración adecuada.
@@ -1856,7 +1937,7 @@ const PATHS = {
     {t: 'Calienta los dedos', d: 'Un dedo por traste: índice, medio, anular y meñique. Despacio y limpio.', go: () => goEx('cro')},
     {t: 'Sigue el pulso', d: 'Pon el metrónomo y rasguea Mi menor hacia abajo en cada golpe.', go: () => { S.tl = {tab: 'metro'}; metS().bpm = 60; S.route = 'tools'; }},
     {t: 'Tu primera canción', d: 'Sol – Re – Mi menor – Do con batería. Cambia de acorde al empezar cada compás.', go: () => goSong(7, 0, 76)},
-    {t: 'Juego: ¿qué acorde es?', d: 'Comprueba si reconoces los acordes que has aprendido.', go: () => goPr('games')},
+    {t: 'Juego: toca este acorde', d: 'La app te escucha con el micrófono y te dice si el acorde suena bien.', go: () => goPr('games')},
     {t: 'Pentatónica menor de La', d: 'La escala más usada para hacer solos. Empieza en la posición 1.', go: () => goScale(9, 'mpent', 1)},
     {t: 'Improvisa sobre un blues', d: 'Pon la base y toca notas de la pentatónica de La. No hay notas «malas».', go: () => goBase('blues')}
   ]},
@@ -1871,7 +1952,7 @@ const PATHS = {
     {t: 'La escala mayor', d: 'Do mayor en la posición 1. Es la base de toda la teoría.', go: () => goScale(0, 'major', 1)},
     {t: 'Blues de 12 compases', d: 'La forma más tocada del blues. Acompaña con séptimas o improvisa.', go: () => goBase('blues')},
     {t: 'Acordes de una tonalidad', d: 'En el círculo de quintas, elige una tonalidad y escucha sus acordes.', go: () => { S.th.tab = 'circle'; S.route = 'theory'; }},
-    {t: 'Entrena el oído', d: '¿Mayor, menor o séptima? Escucha y elige.', go: () => goPr('games')},
+    {t: 'Entrena el oído: intervalos', d: 'En Juegos, «Intervalos»: suenan dos notas y adivinas la distancia. Empieza por 3.as y 5.as.', go: () => goPr('games')},
     {t: 'Crea tu canción', d: 'Elige acordes, estilo y tempo, y guárdala.', go: () => goPr('lib')}
   ]},
   adv: {name: 'Ya toco con soltura', full: true, steps: [
@@ -1931,7 +2012,7 @@ let lastInput = Date.now();
 ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, () => { lastInput = Date.now(); }, true));
 setInterval(() => {
   if (document.visibilityState !== 'visible') return;
-  if (Date.now() - lastInput > 60000 && !SEQ.on && !(typeof TUN !== 'undefined' && TUN.stream)) return;
+  if (Date.now() - lastInput > 60000 && !SEQ.on && !(typeof TUN !== 'undefined' && TUN.stream) && !CHD.stream && !REC.rec) return;
   const k = dayKey(); STATS.days[k] = (STATS.days[k] || 0) + 15;
   const keys = Object.keys(STATS.days).sort(); while (keys.length > 120) delete STATS.days[keys.shift()];
   try { localStorage.setItem('gcs-stats', JSON.stringify(STATS)); } catch (e) {}
@@ -1965,6 +2046,8 @@ function render(keepScroll) {
   if (lastRoute !== null && lastRoute !== S.route) stopAll();
   if (!(S.route === 'tools' && (!S.tl || S.tl.tab !== 'metro')) && (TUN.stream || TUN.rep)) { stopTuner(); S.pr.micOn = false; }
   if (!TUN.stream) S.pr.micOn = false;
+  if (CHD.stream && !(S.route === 'practice' && S.q && S.q.mode === 'play')) stopChd();
+  if (REC.rec && (S.route !== 'practice' || S.q)) recStop();
   lastRoute = S.route;
   if (S.route !== 'home' && S.route !== 'path' && S.route !== 'welcome') { S.place = snap(); save(); }
   const split = S.wide && (S.route === 'chords' || S.route === 'scales' || S.route === 'practice' || S.route === 'tools') && !S.q;
@@ -2104,10 +2187,14 @@ function act(a, v, el) {
     case 'pblab': S.pr.blab = v; save(); render(true); break;
     case 'prbsc': S.pr.bsc[S.pr.tab === 'song' ? 'song' : S.pr.base] = v; save(); render(true); break;
     case 'pmode': startQuiz(v); render(); break;
+    case 'chdmic': startChd(); break;
+    case 'chdskip': { const q = S.q; if (!q || q.ans !== null) break; q.ans = 'skip'; q.res.push(false); strum(q.item.v); CHD.mute = Date.now() + 2600; render(true); break; }
+    case 'recgo': recStart(); break;
+    case 'recstop': recStop(); render(true); break;
     case 'pexit': stopAll(); S.q = null; render(); break;
     case 'pans': { const q = S.q; if (!q || q.ans !== null) break; q.ans = v; const it = q.item; const ok = q.mode === 'note' ? String(it.pc) === v : v === it.id; q.res.push(ok); if (q.mode === 'chord') strum(it.v); if (q.mode === 'note') playNote(it.s, it.f); render(true); break; }
-    case 'pnext': { const q = S.q; q.n += 1; q.ans = null; if (q.n < 10) { q.item = newItem(q.mode); if (q.mode === 'ear') strum(q.item.v); } render(); break; }
-    case 'prep': if (S.q) strum(S.q.item.v); break;
+    case 'pnext': { const q = S.q; q.n += 1; q.ans = null; if (q.n < 10) { q.item = newItem(q.mode); if (q.mode === 'ear' || q.mode === 'iv') qPlay(); } CHD.hold = 0; render(); break; }
+    case 'prep': if (S.q) qPlay(); break;
     case 'phint': if (S.q) strum(S.q.item.v); break;
   }
 }
