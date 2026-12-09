@@ -182,6 +182,19 @@ a.btn { color: var(--text); text-decoration: none; }
 .btn:active { transform: translateY(1px); }
 .btn.pri:active, .chip.pri:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accent-shadow); }
 .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.row2.row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Mano 3D (Acordes): capa a pantalla completa sobre la app; el visor está en mano3d.js */
+.m3d { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--bg); color: var(--text); }
+.m3d-top { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface); border-bottom: 2px solid var(--border); flex-wrap: wrap; }
+.m3d-top h2 { flex: 1 1 140px; margin: 0; font-size: 19px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m3d-top .hbtn[aria-pressed="true"] { background: var(--chords-bg); border-color: var(--chords); color: var(--chords-text); }
+.m3d-top .hbtn:disabled { opacity: 0.4; }
+.m3d-top .hbtn.pri { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+.m3d-top svg { width: 14px; height: 14px; fill: currentColor; vertical-align: -2px; }
+.m3d-stage { position: relative; flex: 1; min-height: 0; }
+.m3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.m3d-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; font-weight: 800; color: var(--text-2); }
+.m3d-hint { position: absolute; left: 12px; bottom: 8px; font-size: 13px; color: var(--text-2); pointer-events: none; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { min-width: 40px; height: 40px; padding: 0 10px; border: 2px solid var(--border); border-radius: var(--r-sm); background: var(--surface); color: var(--text); font-weight: 800; font-size: 15px; }
 .chip[aria-pressed="true"] { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
@@ -767,7 +780,7 @@ function pentTricks(root, t, sc) {
 // ---------- State ----------
 const S = {route: 'home', root: 9, type: 'm7', vi: 0, sub: 'dict', finder: [-1, 3, 2, 0, 1, 0], fb: {mode: 'nat', hl: 0, msg: ''}, sc: {root: 9, id: 'mpent', pos: 1, lab: 'iv'}, th: {tab: 'circle', key: 0, minor: false, cg: {root: 0, q: 'maj', sh: 'all', sc: 'none'}}, q: null, qmode: null, lat: false, last: null, wide: false};
 S.lvl = 'basic'; S.learn = 'fret';
-try { const saved = JSON.parse(localStorage.getItem('gcs-proto') || '{}'); if (saved.lvl === 'full') S.lvl = 'full'; if (saved.theme === 'dark') S.theme = 'dark'; if (saved.prof) S.prof = saved.prof; if (saved.wzSkip) S.wzSkip = true; if (typeof saved.lat === 'boolean') S.lat = saved.lat; if (saved.last) S.last = saved.last; if (saved.place) S.place = saved.place; } catch (e) {}
+try { const saved = JSON.parse(localStorage.getItem('gcs-proto') || '{}'); if (saved.lvl === 'full') S.lvl = 'full'; if (saved.theme === 'dark') S.theme = 'dark'; if (saved.lefty) S.lefty = true; if (saved.prof) S.prof = saved.prof; if (saved.wzSkip) S.wzSkip = true; if (typeof saved.lat === 'boolean') S.lat = saved.lat; if (saved.last) S.last = saved.last; if (saved.place) S.place = saved.place; } catch (e) {}
 S.pr = {tab: 'ex', lvl: 1, ex: 'cro', bpm: {}, click: true, best: {}, sc: {root: 9, id: 'mpent', pos: 1, pat: 'updown'}, scbpm: 70, base: 'blues', broot: {}, bbpm: {}, drums: true, bsc: {}, jamBar: 0, song: {style: 'pop', root: 0, bpm: 96, ch: [[0, 'maj'], [7, 'maj'], [9, 'm'], [5, 'maj']], sel: 0}};
 try { const sv = JSON.parse(localStorage.getItem('gcs-proto') || '{}'); if (sv.pr) Object.assign(S.pr, sv.pr); } catch (e) {}
 const HIST = [];
@@ -778,7 +791,7 @@ const backBtn = () => HIST.length ? '<div><button type="button" class="hbtn" dat
 // Nivel: en «basic» solo se ve lo esencial (acordes y escalas comunes, sin CAGED, tríadas ni intervalos).
 const isBasic = () => S.lvl !== 'full';
 const BASIC_TYPES = ['maj', 'm', '7', 'm7', 'maj7', 'sus2', 'sus4', 'dim'];
-function save() { try { localStorage.setItem('gcs-proto', JSON.stringify({lvl: S.lvl, theme: S.theme === 'dark' ? 'dark' : 'light', prof: S.prof || null, wzSkip: S.wzSkip || false, lat: S.lat, last: S.last, place: S.place || null, pr: S.pr})); } catch (e) {} }
+function save() { try { localStorage.setItem('gcs-proto', JSON.stringify({lvl: S.lvl, theme: S.theme === 'dark' ? 'dark' : 'light', prof: S.prof || null, wzSkip: S.wzSkip || false, lat: S.lat, last: S.last, place: S.place || null, pr: S.pr, lefty: !!S.lefty})); } catch (e) {} }
 
 const nn = (pc) => (S.lat ? LDEF : DEF)[pc];
 const nnKey = (pc, flat) => S.lat ? (flat ? LFLAT : LSHARP)[pc] : (flat ? FLAT : SHARP)[pc];
@@ -1660,7 +1673,7 @@ function vChords() {
     h += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><span class="lbl">' + vs.length + ' digitaciones · raíz 6, 5 y 4 + alternativas</span><span class="muted" style="font-size:12px">Desliza →</span></div>';
     h += '<div class="vgrid" role="group" aria-label="Digitaciones">' + vs.map(card).join('') + '</div>';
   }
-  h += '<div class="row2"><button type="button" class="btn pri" data-a="strum">' + PLAY + 'RASGUEO</button><button type="button" class="btn" data-a="arp">' + ARP + 'ARPEGIO</button></div>';
+  h += '<div class="row2 row3"><button type="button" class="btn pri" data-a="strum">' + PLAY + 'RASGUEO</button><button type="button" class="btn" data-a="arp">' + ARP + 'ARPEGIO</button><button type="button" class="btn" data-a="m3d">MANO 3D</button></div>';
   h += '<div class="info"><div class="box"><span class="lbl">Fórmula</span><div class="formula">' + t.lab.map((l, i) => '<span class="' + (i === 0 ? 'r' : '') + '">' + l + '</span>').join('') + '</div></div>';
   h += '<div class="box"><span class="lbl">Notas</span><div class="kv">' + t.iv.map((iv, i) => { const pc = (S.root + iv) % 12; return '<div><span><b>' + DEF[pc] + '</b> · ' + LDEF[pc] + '</span><span class="iv' + (i === 0 ? ' r' : '') + '">' + t.lab[i] + '</span></div>'; }).join('') + '</div></div>';
   const keys = inKeys(S.root, S.type);
@@ -2179,6 +2192,44 @@ function render(keepScroll) {
 
 // ---------- Events ----------
 function playNote(s, f) { playEvents([[0, MIDI[s] + f]], 1.8); }
+// ---------- Mano 3D ----------
+// La vista 3D se carga al abrirla (mano3d.js + Three.js); sigue a la digitación elegida en Acordes.
+const M3D = {el: null, v: null, mod: null};
+function m3dVoicing() { const vs = voicings(S.root, T(S.type)); return vs[Math.min(S.vi, vs.length - 1)]; }
+function m3dSync(animate) {
+  if (!M3D.el) return;
+  const vs = voicings(S.root, T(S.type)), i = Math.min(S.vi, vs.length - 1);
+  M3D.el.querySelector('h2').textContent = cname(S.root, S.type) + ' · forma ' + (i + 1) + ' de ' + vs.length;
+  M3D.el.querySelector('[data-v="-1"]').disabled = i <= 0;
+  M3D.el.querySelector('[data-v="1"]').disabled = i >= vs.length - 1;
+  if (M3D.v && vs[i]) M3D.v.setChord(M3D.mod.fromVoicing(vs[i]), animate);
+}
+function open3d() {
+  if (M3D.el || !m3dVoicing()) return;
+  stopAll();
+  const el = document.createElement('div');
+  el.className = 'm3d'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mano en 3D');
+  el.innerHTML = '<div class="m3d-top"><button type="button" class="hbtn" data-a="m3dclose" aria-label="Cerrar la vista 3D">✕ CERRAR</button><h2></h2>' +
+    '<button type="button" class="hbtn" data-a="m3dvi" data-v="-1" aria-label="Forma anterior">◀</button><button type="button" class="hbtn" data-a="m3dvi" data-v="1" aria-label="Forma siguiente">▶</button>' +
+    '<button type="button" class="hbtn pri" data-a="m3dplay">' + PLAY + ' ESCUCHAR</button><button type="button" class="hbtn" data-a="m3dview">VISTA: FRENTE</button>' +
+    '<button type="button" class="hbtn" data-a="m3dlefty" aria-pressed="' + !!S.lefty + '">ZURDO</button></div>' +
+    '<div class="m3d-stage"><div class="m3d-msg">Cargando la mano…</div><span class="m3d-hint">Arrastra para girar · pellizca para acercar</span></div>';
+  device.appendChild(el); M3D.el = el; m3dSync(false);
+  const stage = el.querySelector('.m3d-stage');
+  const bg = getComputedStyle(el).backgroundColor;
+  import('./mano3d.js')
+    .then((mod) => mod.createViewer(stage, {background: bg, lefty: !!S.lefty}).then((viewer) => {
+      if (M3D.el !== el) { viewer.dispose(); return; }
+      M3D.mod = mod; M3D.v = viewer; stage.querySelector('.m3d-msg').remove(); m3dSync(false);
+    }))
+    .catch(() => { const m = stage.querySelector('.m3d-msg'); if (m) m.textContent = 'No se ha podido abrir la vista 3D en este dispositivo.'; });
+}
+function close3d() {
+  if (!M3D.el) return;
+  if (M3D.v) M3D.v.dispose();
+  M3D.el.remove(); M3D.el = M3D.v = null;
+  const b = document.querySelector('[data-a="m3d"]'); if (b) b.focus();
+}
 function act(a, v, el) {
   switch (a) {
     case 'nav': { S.rstep = null; const to = v === 'theory' && S.learn === 'fret' ? 'fret' : v; if (to === S.route || (v === 'theory' && S.route === 'fret')) break; pushHist(); S.route = to; if (to === 'chords') S.sub = 'dict'; render(); break; }
@@ -2200,6 +2251,12 @@ function act(a, v, el) {
     case 'root': stopAll(); S.root = +v; S.vi = 0; S.last = [S.root, S.type]; save(); render(true); break;
     case 'type': stopAll(); S.type = v; S.vi = 0; S.last = [S.root, S.type]; save(); render(true); break;
     case 'vi': { S.vi = +v; render(true); const vs = voicings(S.root, T(S.type)); if (vs[S.vi]) strum(vs[S.vi]); break; }
+    case 'm3d': open3d(); break;
+    case 'm3dclose': close3d(); break;
+    case 'm3dvi': { const n = voicings(S.root, T(S.type)).length; S.vi = Math.max(0, Math.min(n - 1, Math.min(S.vi, n - 1) + (+v))); render(true); m3dSync(true); break; }
+    case 'm3dplay': { const x = m3dVoicing(); if (!x) break; strum(x); if (M3D.v) M3D.v.strum(x.frets.map((f, i) => f >= 0 ? 6 - i : 0).filter(Boolean)); break; }
+    case 'm3dview': if (M3D.v) el.textContent = 'VISTA: ' + M3D.v.nextView().toUpperCase(); break;
+    case 'm3dlefty': S.lefty = !S.lefty; save(); el.setAttribute('aria-pressed', String(S.lefty)); if (M3D.v) M3D.v.setLefty(S.lefty); break;
     case 'strum': case 'arp': { const vs = voicings(S.root, T(S.type)); const x = vs[Math.min(S.vi, vs.length - 1)]; if (x) (a === 'strum' ? strum : arp)(x); break; }
     case 'sub': S.sub = v; render(); break;
     case 'triorder': S.triOrder = v; render(true); break;
@@ -2345,7 +2402,7 @@ function check() {
 }
 if (window.ResizeObserver) new ResizeObserver(check).observe(device); else window.addEventListener('resize', check);
 S.wide = false;
-window.__appBack = () => { if (HIST.length) { act('back'); return true; } if (S.route !== 'home') { stopAll(); S.route = 'home'; render(); return true; } return false; };
+window.__appBack = () => { if (M3D.el) { close3d(); return true; } if (HIST.length) { act('back'); return true; } if (S.route !== 'home') { stopAll(); S.route = 'home'; render(); return true; } return false; };
 if (window.__APP__) { document.body.classList.add('standalone'); check(); } else setDevice(window.innerWidth >= 1100 ? 'tablet' : 'phone');
 if (!S.prof && !S.wzSkip) { S.wz = {i: 0}; S.route = 'welcome'; }
 render();
